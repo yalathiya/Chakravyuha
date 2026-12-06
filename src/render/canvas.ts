@@ -17,6 +17,8 @@ export interface View {
   cx: number;
   cy: number;
   scale: number;
+  /** Camera rotation: keeps Arjuna at the bottom of the screen, facing the centre. */
+  rot: number;
 }
 
 export interface Effect {
@@ -32,13 +34,21 @@ const KIND_COLOR: Record<Unit['kind'], string> = {
   maharathi: '#f0c040',
 };
 
-export function computeView(world: WorldState, w: number, h: number): View {
-  const extent = world.config.outerRadius + 70;
-  return { cx: w / 2, cy: h / 2, scale: Math.min(w, h) / 2 / extent };
+/** padTop/padBottom: screen space reserved for the hint line and the key bar. */
+export function computeView(world: WorldState, w: number, h: number, padTop = 0, padBottom = 0): View {
+  const extent = world.config.outerRadius + 62;
+  const avail = Math.max(100, h - padTop - padBottom);
+  return {
+    cx: w / 2,
+    cy: padTop + avail / 2,
+    scale: Math.min(w, avail) / 2 / extent,
+    rot: -Math.PI / 2 - world.player.theta,
+  };
 }
 
 export function toScreen(v: View, r: number, a: number): { x: number; y: number } {
-  return { x: v.cx + r * Math.cos(a) * v.scale, y: v.cy - r * Math.sin(a) * v.scale };
+  const t = a + v.rot;
+  return { x: v.cx + r * Math.cos(t) * v.scale, y: v.cy - r * Math.sin(t) * v.scale };
 }
 
 export function unitScreen(world: WorldState, v: View, u: Unit) {
@@ -122,7 +132,12 @@ export function draw(
       ctx.fillText(c.name[0]!, s.x, s.y + 0.5);
       ctx.fillStyle = c.mode === 'post' ? '#f0d8a0' : '#ff7050';
       ctx.font = '11px system-ui';
-      ctx.fillText(c.name + (c.mode !== 'post' ? ` (${c.mode})` : ''), s.x, s.y - size - 8);
+      const label = c.name + (c.mode !== 'post' ? ` (${c.mode})` : '');
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#17130e';
+      ctx.strokeText(label, s.x, s.y - size - 8);
+      ctx.fillText(label, s.x, s.y - size - 8);
+      ctx.lineWidth = 1;
     }
     ctx.globalAlpha = 1;
     if (u.hp < u.maxHp) {
@@ -179,11 +194,12 @@ export function draw(
   ctx.stroke();
   ctx.save();
   ctx.translate(ps.x, ps.y);
-  ctx.rotate(-p.theta + Math.PI); // face the centre
+  ctx.rotate(-Math.PI / 2); // always faces up, toward the centre
   ctx.beginPath();
-  ctx.moveTo(11, 0);
-  ctx.lineTo(-7, 7);
-  ctx.lineTo(-7, -7);
+  ctx.moveTo(16, 0);
+  ctx.lineTo(-10, 11);
+  ctx.lineTo(-5, 0);
+  ctx.lineTo(-10, -11);
   ctx.closePath();
   ctx.fillStyle = p.defending ? '#80c0ff' : '#ffd040';
   ctx.fill();
@@ -192,5 +208,5 @@ export function draw(
   ctx.restore();
   ctx.fillStyle = '#ffe9a8';
   ctx.font = 'bold 11px system-ui';
-  ctx.fillText('Arjuna', ps.x, ps.y + 18);
+  ctx.fillText('Arjuna', ps.x, ps.y + 24);
 }

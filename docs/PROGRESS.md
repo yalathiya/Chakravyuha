@@ -10,7 +10,8 @@ _Last updated: 2026-12-06_
 - [x] **M3 Formation thinks:** 7 commanders with personality and flaw, morale/fleeing cascades, elephant rampage,
       Duryodhana panic, formation collapse
 - [x] **M4 Emergence check (first pass):** `npm run batch` with 7 play styles; balance tuned once (see below)
-- [ ] **M5 Human playtest** of the browser prototype ← **NEXT**
+- [x] **M4.5 Usability pass** (user feedback #1): Arjuna fixed at the bottom (rotating camera), on-screen key bar, contextual hint line, intro card
+- [ ] **M5 Human playtest** of the browser prototype ← **NEXT** (user is playtesting)
 
 ## Current balance snapshot (`npm run batch -- 30`, 7 rings)
 | Style | Win | Fallen | Notes |
@@ -38,6 +39,9 @@ so real difficulty is probably "hard". Confirm by playtest before tuning further
    - better diversity metric in batch (today: crossing ring@angle-bin signature)
 3. Next vyuha (suggest Padma or Makara, to contrast with Chakra). Generalise `formation/` behind an interface first.
 4. Design and graphics, then story.
+
+## Playtest feedback log
+- 2026-12-06 #1: "too hard to understand, controls must be visible; Arjuna should be at the bottom" → fixed in M4.5.
 
 ## Open questions for the user
 - After playtesting: is it too hard, too easy, or too slow? Is the formation's behaviour readable?

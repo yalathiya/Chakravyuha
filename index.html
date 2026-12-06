@@ -10,7 +10,27 @@
     <main>
       <section id="stage">
         <canvas id="view"></canvas>
+        <div id="hint"></div>
         <div id="banner" hidden></div>
+        <div id="actionbar"></div>
+        <div id="intro" hidden>
+          <div class="card">
+            <h2>Break the Chakravyuh</h2>
+            <p>You are <b>Arjuna</b> (gold arrow, bottom of the screen). Ahead turns the wheel formation: rings of warriors
+            rotating in opposite directions, with <b>Duryodhana</b> at the centre.</p>
+            <ol>
+              <li><b>Enter</b> through the <span class="ok">green gate</span>. It closes behind you.</li>
+              <li><b>Break each ring:</b> shoot the warriors in front of you to open a gap, then hold <kbd>W</kbd> to drive through.
+              Crossing takes a moment, and the ring keeps turning. If the gap closes, you are thrown back.</li>
+              <li><b>Defeat Duryodhana</b> at the centre, then <b>fight your way back out</b>.</li>
+            </ol>
+            <p>The wheel heals itself, and its commanders react to how you fight. Each has a weakness: click one to read it.
+            There is no fixed way to win: watch, decide, adapt.</p>
+            <p class="muted">The <b>hint line</b> at the top tells you what you can do right now. All keys are on the bar at the bottom
+            (you can also click them). Press <kbd>F</kbd> at any time to pause and think.</p>
+            <button id="startBtn">Start battle (Enter)</button>
+          </div>
+        </div>
         <div id="focusTag" hidden>FOCUS: time is still. Plan your move.</div>
       </section>
       <aside id="side">
@@ -29,6 +49,7 @@
             <button id="focus" title="F">Focus (pause)</button>
             <button id="slow" title="G">Slow-mo</button>
             <button id="saveReplay">Save replay</button>
+            <button id="howBtn">How to play</button>
           </div>
         </header>
         <div id="status"></div>

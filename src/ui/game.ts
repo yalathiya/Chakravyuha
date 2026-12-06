@@ -9,11 +9,14 @@ import type { ReplayLog } from '../sim/replay';
 import { step } from '../sim/step';
 import type { Action, Astra, CommanderPart, SimEvent, Unit, WorldState } from '../sim/types';
 import { effectiveAtk } from '../sim/units';
+import { angDiff } from '../sim/geometry';
 import {
   boundingRings,
   distToPlayer,
   isAlive,
   isPassable,
+  nearestSlot,
+  slotAngle,
 
   playerCorridor,
   ringCount,
@@ -21,6 +24,45 @@ import {
 import { computeView, draw, unitScreen, type Effect, type View } from '../render/canvas';
 
 const TICK_MS = 1000 / TICKS_PER_SECOND;
+/** Ticks a ring crossing takes: a gap refilling sooner than this is a trap. */
+const CROSS_TICKS = Math.ceil((ARJUNA.crossDepth + 2 * ARJUNA.edgeMargin) / ARJUNA.radialSpeed);
+
+interface KeyDef {
+  key: string;
+  cap: string;
+  label: string;
+  hold?: boolean;
+  tip?: string;
+}
+const KEY_GROUPS: { title: string; keys: KeyDef[] }[] = [
+  { title: 'Move', keys: [
+    { key: 'w', cap: 'W', label: 'Advance', hold: true },
+    { key: 's', cap: 'S', label: 'Fall back', hold: true },
+    { key: 'a', cap: 'A', label: 'Left', hold: true },
+    { key: 'd', cap: 'D', label: 'Right', hold: true },
+  ] },
+  { title: 'Fight', keys: [
+    { key: ' ', cap: 'Space', label: 'Shoot', hold: true },
+    { key: 'q', cap: 'Q', label: 'Volley' },
+    { key: 'e', cap: 'E', label: 'Charge' },
+    { key: 'shift', cap: 'Shift', label: 'Defend', hold: true },
+  ] },
+  { title: 'Astras (1 use each)', keys: [
+    { key: '1', cap: '1', label: 'Agneya', tip: 'Fire sweeps a wide arc of one ring: heavy damage and a morale shock' },
+    { key: '2', cap: '2', label: 'Vayavya', tip: 'Storm wind: the two rings around you stop turning for a while, nearby warriors are stunned' },
+    { key: '3', cap: '3', label: 'Sammohana', tip: 'Stupor: every warrior near you is stunned (no attacks, cannot close ranks)' },
+  ] },
+  { title: 'Selected commander', keys: [
+    { key: '7', cap: '7', label: 'Charioteer' },
+    { key: '8', cap: '8', label: 'Bow' },
+    { key: '9', cap: '9', label: 'Wheel' },
+  ] },
+  { title: 'Time', keys: [
+    { key: 'f', cap: 'F', label: 'Pause' },
+    { key: 'g', cap: 'G', label: 'Slow-mo' },
+    { key: 'r', cap: 'R', label: 'Restart' },
+  ] },
+];
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 export class Game {
@@ -47,6 +89,7 @@ export class Game {
     this.bindInput();
     this.restart();
     this.resize();
+    if (location.hash !== '#play') this.showIntro(); // #play skips the intro (handy for testing)
     requestAnimationFrame((t) => this.frame(t));
   }
 
@@ -71,10 +114,21 @@ export class Game {
     this.updatePanels();
   }
 
+  private showIntro(): void {
+    $('intro').hidden = false;
+    this.setPaused(true);
+  }
+
+  private startBattle(): void {
+    $('intro').hidden = true;
+    this.canvas.focus();
+    this.setPaused(false);
+  }
+
   private setPaused(p: boolean) {
     this.paused = p;
     $('focus').classList.toggle('on', p);
-    $('focusTag').hidden = !p || !!this.world?.outcome;
+    $('focusTag').hidden = true;
   }
 
   private bindInput(): void {
@@ -83,7 +137,29 @@ export class Game {
       const k = e.key.toLowerCase();
       if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'tab'].includes(k)) e.preventDefault();
       if (e.repeat) return;
+      if (!$('intro').hidden) {
+        if (k === 'enter' || k === ' ') this.startBattle();
+        return;
+      }
       this.keys.add(k);
+      this.press(k);
+    });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
+    window.addEventListener('blur', () => this.keys.clear());
+    this.bindActionBar();
+    $('startBtn').onclick = () => this.startBattle();
+    $('howBtn').onclick = () => this.showIntro();
+    this.bindMouse();
+    // A clicked button must not keep focus, or Space/Enter would press it again.
+    document.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      const b = t.closest('button');
+      if (b) (b as HTMLElement).blur();
+    });
+  }
+
+  /** One-shot key effects (held keys like W/A/S/D/Space/Shift are read every tick from this.keys). */
+  private press(k: string): void {
       const astras: Record<string, Astra> = { '1': 'agneya', '2': 'vayavya', '3': 'sammohana' };
       const parts: Record<string, CommanderPart> = { '7': 'charioteer', '8': 'bow', '9': 'wheel' };
       if (k === 'f') this.setPaused(!this.paused);
@@ -95,10 +171,9 @@ export class Game {
         const sel = this.selected !== null ? this.world.units[this.selected] : undefined;
         this.queue({ type: 'astra', astra: astras[k]!, ring: sel && isAlive(sel) ? sel.ring : undefined });
       } else if (parts[k] && this.selected !== null) this.queue({ type: 'disable', targetId: this.selected, part: parts[k]! });
-    });
-    window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
-    window.addEventListener('blur', () => this.keys.clear());
+  }
 
+  private bindMouse(): void {
     this.canvas.addEventListener('mousedown', (e) => {
       const rect = this.canvas.getBoundingClientRect();
       const x = (e.clientX - rect.left) * (this.canvas.width / rect.width);
@@ -122,6 +197,100 @@ export class Game {
     $('focus').onclick = () => this.setPaused(!this.paused);
     $('slow').onclick = () => this.toggleSlow();
     $('saveReplay').onclick = () => this.saveReplay();
+  }
+
+  private bindActionBar(): void {
+    const bar = $('actionbar');
+    bar.innerHTML = KEY_GROUPS.map(
+      (g) =>
+        `<div class="group"><div class="gtitle">${g.title}</div><div class="gkeys">${g.keys
+          .map((k) => `<button class="key" title="${k.tip ?? k.label}" data-key="${k.key}"${k.hold ? ' data-hold="1"' : ''}><kbd>${k.cap}</kbd><span>${k.label}</span><i class="cd"></i></button>`)
+          .join('')}</div></div>`,
+    ).join('');
+    bar.querySelectorAll<HTMLButtonElement>('button.key').forEach((b) => {
+      const k = b.dataset.key!;
+      if (b.dataset.hold) {
+        b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.keys.add(k); });
+        for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => this.keys.delete(k));
+      } else {
+        b.addEventListener('click', () => this.press(k));
+      }
+    });
+  }
+
+  private updateActionBar(): void {
+    const w = this.world;
+    const p = w.player;
+    const sel = this.selected !== null ? w.units[this.selected] : undefined;
+    const cmd = sel && isAlive(sel) && sel.commander ? w.commanders.find((c) => c.id === sel.commander) : undefined;
+    const astraKey: Record<string, Astra> = { '1': 'agneya', '2': 'vayavya', '3': 'sammohana' };
+    const partKey: Record<string, CommanderPart> = { '7': 'charioteer', '8': 'bow', '9': 'wheel' };
+    $('actionbar').querySelectorAll<HTMLButtonElement>('button.key').forEach((b) => {
+      const k = b.dataset.key!;
+      let cd = 0;
+      let disabled = false;
+      let on = this.keys.has(k);
+      let badge = '';
+      if (k === ' ') cd = p.cd.shoot / ARJUNA.shoot.cd;
+      if (k === 'q') { cd = p.cd.volley / ARJUNA.volley.cd; disabled = p.arrows < ARJUNA.volley.arrows || p.stamina < ARJUNA.volley.stamina; }
+      if (k === 'e') { cd = p.cd.charge / ARJUNA.charge.cd; disabled = p.stamina < ARJUNA.charge.stamina || p.chariot < ARJUNA.damagedChariotThreshold; }
+      if (k === 'shift') on = p.defending;
+      if (astraKey[k]) { const n = p.astras[astraKey[k]!]; disabled = n <= 0; badge = n > 0 ? '×' + n : 'used'; }
+      if (partKey[k]) { disabled = !cmd || cmd.parts[partKey[k]!] <= 0; cd = cmd ? p.cd.disable / ARJUNA.disable.cd : 0; }
+      if (k === 'f') on = this.paused;
+      if (k === 'g') on = this.slow;
+      b.classList.toggle('on', on);
+      b.disabled = disabled;
+      (b.querySelector('.cd') as HTMLElement).style.width = `${Math.max(0, Math.min(1, cd)) * 100}%`;
+      const span = b.querySelector('span')!;
+      const base = KEY_GROUPS.flatMap((g) => g.keys).find((d) => d.key === k)!.label;
+      span.textContent = badge ? `${base} ${badge}` : base;
+    });
+    $('actionbar').querySelector('.group:nth-child(4) .gtitle')!.textContent = cmd ? `Target: ${cmd.name}` : 'Select a commander (click)';
+  }
+
+  /** What should the player consider right now? Reads the sim; never changes it. */
+  private computeHint(): string {
+    const w = this.world;
+    const p = w.player;
+    if (w.outcome) return 'The battle is over. Press <kbd>R</kbd> to fight again.';
+    if (this.paused) return 'Time is paused: look, plan, queue actions. Press <kbd>F</kbd> to resume.';
+    const lowHp = p.hp < ARJUNA.hp * 0.3 ? '<b class="bad">Low HP!</b> Hold <kbd>Shift</kbd> to defend. ' : '';
+    const R = ringCount(w);
+    const c = playerCorridor(w);
+    if (p.crossing) {
+      const key = p.crossing.inward ? 'W' : 'S';
+      return `Driving through ring ${p.crossing.ring + 1}... keep holding <kbd>${key}</kbd>. You can't turn now; if the gap closes you'll be thrown back.`;
+    }
+    if (!p.entered) {
+      const ring = w.rings[0]!;
+      const gate = slotAngle(ring, ring.gateSlots[Math.floor(ring.gateSlots.length / 2)]!);
+      const d = angDiff(p.theta, gate);
+      if (Math.abs(d) > 0.03) return `Line up with the <b class="ok">green gate</b>: hold <kbd>${d > 0 ? 'D' : 'A'}</kbd> (it is to your ${d > 0 ? 'right' : 'left'}).`;
+      return 'You face the open gate. Hold <kbd>W</kbd> to enter the Chakravyuh. It will close behind you.';
+    }
+    if (w.coreDefeated && c === 0) return lowHp + 'You are out of the rings! Hold <kbd>S</kbd> to break free.';
+    if (!w.coreDefeated && c === R) return lowHp + 'The core! Click <b>Duryodhana</b> and hold <kbd>Space</kbd> to strike him down.';
+    const outward = w.coreDefeated;
+    const ri = outward ? c - 1 : c;
+    const key = outward ? 'S' : 'W';
+    const ring = w.rings[ri]!;
+    const goal = outward ? 'Duryodhana is dead: fight your way OUT.' : '';
+    if (!isPassable(w, ri, p.theta)) {
+      return lowHp + goal + ` Ring ${ri + 1} is <b class="bad">closed</b> in front of you. Shoot the warrior there (<kbd>Space</kbd>) and his neighbours (<kbd>Q</kbd> volley), or move <kbd>A</kbd>/<kbd>D</kbd> to find a weak spot.`;
+    }
+    const k = nearestSlot(ring, p.theta);
+    const refillSoon = !ring.starved && ring.reserves > 0 && ring.refill[k]! >= 0 && ring.refill[k]! <= CROSS_TICKS;
+    if (refillSoon) return lowHp + goal + ' <b style="color:#ff9a30">Orange gap:</b> reinforcements arrive before you could get through. Wait, or open another gap.';
+    const n = ring.slotCount;
+    const guards = [(k + 1) % n, (k - 1 + n) % n].filter((s) => {
+      const id = ring.slots[s]!;
+      if (id < 0) return false;
+      const u = w.units[id]!;
+      return u.state === 'holding' && u.stunned <= 0 && u.morale >= 30 && u.kind !== 'maharathi';
+    }).length;
+    if (guards > 0) return lowHp + goal + ` Gap open, but ${guards === 2 ? 'both neighbours' : 'a neighbour'} can close it while you cross. Shoot them first (<kbd>Q</kbd>), or risk it with <kbd>${key}</kbd>.`;
+    return lowHp + goal + ` <b class="ok">Breach open!</b> Hold <kbd>${key}</kbd> now to cross ring ${ri + 1}.`;
   }
 
   private toggleSlow() {
@@ -155,7 +324,8 @@ export class Game {
     const k = this.keys;
     const actions: Action[] = [];
     const radial = (k.has('w') || k.has('arrowup') ? 1 : 0) - (k.has('s') || k.has('arrowdown') ? 1 : 0);
-    const angular = (k.has('a') || k.has('arrowleft') ? 1 : 0) - (k.has('d') || k.has('arrowright') ? 1 : 0);
+    // Arjuna is drawn at the bottom of the screen: increasing angle appears to his right.
+    const angular = (k.has('d') || k.has('arrowright') ? 1 : 0) - (k.has('a') || k.has('arrowleft') ? 1 : 0);
     if (radial !== this.lastMove.radial || angular !== this.lastMove.angular) {
       actions.push({ type: 'move', radial: radial as -1 | 0 | 1, angular: angular as -1 | 0 | 1 });
       this.lastMove = { radial, angular };
@@ -243,7 +413,9 @@ export class Game {
       this.canvas.width = w;
       this.canvas.height = h;
     }
-    this.view = computeView(this.world, w, h);
+    const top = ($('hint').offsetHeight + 16) * dpr;
+    const bottom = ($('actionbar').offsetHeight + 34) * dpr;
+    this.view = computeView(this.world, w, h, top, bottom);
   }
 
   private updatePanels(): void {
@@ -254,6 +426,8 @@ export class Game {
     const where = c === 0 ? (p.entered ? 'Outside, breaking free' : 'Outside the formation') : c === R ? 'The core chamber' : `Corridor between ring ${c} and ${c + 1}`;
     const gapIn = c < R ? isPassable(w, c, p.theta) : false;
     const gapOut = c > 0 ? isPassable(w, c - 1, p.theta) : true;
+    this.updateActionBar();
+    $('hint').innerHTML = this.computeHint();
     $('status').innerHTML = `
       <div class="kv"><b>${where}</b><span class="muted">${fmtTime(w.tick)}</span></div>
       ${bar('HP', p.hp, ARJUNA.hp, '#d04030')}

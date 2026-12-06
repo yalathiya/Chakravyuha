@@ -30,3 +30,9 @@ Newest at the bottom. Format: date: decision. **Why:** reason. (Source: user / C
   the human playtest. (Source: Claude, pending user feedback)
 - **2026-12-06**: UI shows readable formation cues: gap open/closed at your angle; orange empty slot = refill arrives before a crossing
   could finish. **Why:** emergent systems must be readable, or choices feel random. (Source: Claude)
+- **2026-12-06**: **Camera keeps Arjuna fixed at the bottom of the screen, facing the centre.** The wheel turns around him.
+  W = toward the centre (up), A/D = left/right on screen. **Why:** the user said the controls and view were hard to understand,
+  and asked for Arjuna at the bottom for a better view. (Source: user)
+- **2026-12-06**: **Controls always visible on screen:** a clickable key bar (bottom) with cooldowns, astra counts and disabled states; a
+  contextual "what you can do now" hint line (top); a how-to-play intro card on first load (`#play` in the URL skips it).
+  **Why:** the user found it too hard to understand. (Source: user)
