@@ -89,3 +89,7 @@ Newest at the bottom. Format: date: decision. **Why:** reason. (Source: user / C
 ## 2026-12-06: Deployed on Vercel
 - User asked to deploy on Vercel and mention it in the README. Deployed with the Vercel CLI as project `chakravyuha` (a lowercase name was required). Public URL: https://chakravyuha-lilac.vercel.app. The README links that alias because the other aliases contain the account's e-mail-derived team slug.
 - `.vercel/` and `.env*` are git-ignored (CLI link data and OIDC token).
+
+## 2026-12-06: Project presentation
+- User asked to "prepare a presentation and add in github". 12-slide HTML deck in `public/presentation/index.html` (Vite copies it to the live site at `/presentation/`). PDF export in `docs/Chakravyuha-presentation.pdf` so it opens directly on GitHub. Linked from the README.
+- Regenerate the PDF by printing the deck (headless Edge `page.pdf`, 1280×720) after editing the slides.

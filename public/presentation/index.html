@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chakravyuha: Break the Wheel (presentation)</title>
+<style>
+  :root {
+    --bg: #17130e; --panel: #221b13; --line: #3a2f22; --text: #efe4cc; --muted: #b3a382;
+    --gold: #f0c040; --gold2: #ffd76a; --red: #e0705a; --blue: #7ea6c9; --green: #6fd07a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0d0a07; color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  #stage { position: fixed; inset: 0; display: grid; place-items: center; }
+  .slide {
+    position: absolute; width: 1280px; height: 720px; padding: 64px 80px 56px;
+    background: radial-gradient(ellipse at 85% 10%, rgba(240,192,64,0.07), transparent 55%), var(--bg);
+    border: 1px solid var(--line); display: none; flex-direction: column; transform-origin: center center;
+  }
+  .slide.active { display: flex; }
+  .slide::after { content: attr(data-n); position: absolute; right: 36px; bottom: 26px; color: var(--muted); font-size: 14px; letter-spacing: .05em; }
+  .kicker { color: var(--gold); text-transform: uppercase; letter-spacing: .14em; font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+  h1 { font-size: 76px; line-height: 1.02; letter-spacing: -0.02em; color: var(--gold2); }
+  h2 { font-size: 44px; line-height: 1.1; letter-spacing: -0.01em; margin-bottom: 30px; }
+  h3 { font-size: 22px; color: var(--gold2); margin-bottom: 8px; }
+  p, li { font-size: 22px; line-height: 1.45; color: var(--text); }
+  .muted { color: var(--muted); }
+  ul { list-style: none; }
+  ul li { position: relative; padding-left: 26px; margin-bottom: 14px; }
+  ul li::before { content: ""; position: absolute; left: 4px; top: 13px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+  b { color: var(--gold2); font-weight: 650; }
+  .row { display: flex; gap: 40px; flex: 1; min-height: 0; }
+  .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .grid { display: grid; gap: 20px; }
+  .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; }
+  .card p { font-size: 18px; line-height: 1.4; color: var(--muted); }
+  .shot { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; object-fit: contain; }
+  table { border-collapse: collapse; width: 100%; font-size: 19px; }
+  th { text-align: left; color: var(--gold); font-weight: 600; font-size: 15px; text-transform: uppercase; letter-spacing: .08em; padding: 0 14px 10px 0; border-bottom: 1px solid var(--line); }
+  td { padding: 11px 14px 11px 0; border-bottom: 1px solid #2c241a; vertical-align: top; line-height: 1.3; }
+  td:first-child { color: var(--gold2); font-weight: 600; white-space: nowrap; }
+  .big { font-size: 60px; font-weight: 750; color: var(--gold2); line-height: 1; }
+  .quote { font-size: 30px; line-height: 1.35; font-style: italic; color: var(--text); border-left: 4px solid var(--gold); padding-left: 28px; }
+  .pill { display: inline-block; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 16px; font-size: 17px; color: var(--muted); margin: 0 8px 8px 0; }
+  a { color: var(--gold2); }
+  .flow { display: flex; align-items: stretch; gap: 14px; }
+  .flow .card { flex: 1; }
+  .arrow { align-self: center; color: var(--gold); font-size: 30px; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: .9em; color: var(--gold2); background: #2a2117; padding: 1px 7px; border-radius: 5px; }
+  /* title slide wheel */
+  .wheel { position: absolute; right: -120px; top: 50%; transform: translateY(-50%); width: 640px; height: 640px; opacity: .9; }
+  .wheel circle { fill: none; }
+  #hud { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); color: #7d6f55; font-size: 13px; user-select: none; }
+  @media print {
+    html, body { overflow: visible; background: var(--bg); }
+    #stage { position: static; display: block; }
+    .slide { display: flex !important; position: relative; transform: none !important; page-break-after: always; break-after: page; border: none; }
+    #hud { display: none; }
+    @page { size: 1280px 720px; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1. Title -->
+<section class="slide" data-n="1">
+  <svg class="wheel" viewBox="-320 -320 640 640" aria-hidden="true">
+    <g id="rings"></g>
+  </svg>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center; max-width: 640px; position: relative;">
+    <div class="kicker">A Mahabharata strategy simulation</div>
+    <h1>Chakravyuha<br><span style="color:var(--text); font-size:52px;">Break the Wheel</span></h1>
+    <p style="margin-top:28px; font-size:25px;">You are <b>Arjuna</b>. Seven rotating rings of warriors stand between you and Duryodhana.
+      <b>There is no scripted way to win</b>, only your decisions and their consequences.</p>
+    <p style="margin-top:36px;"><span class="pill">▶ chakravyuha-lilac.vercel.app</span><span class="pill">github.com/yalathiya/Chakravyuha</span></p>
+    <p class="muted" style="margin-top:12px; font-size:18px;">Yash Lathiya</p>
+  </div>
+</section>
+
+<!-- 2. The idea -->
+<section class="slide" data-n="2">
+  <div class="kicker">The idea</div>
+  <h2>The most famous formation in the epic, as a living system</h2>
+  <div class="row">
+    <div class="col" style="justify-content:center;">
+      <p class="quote">Abhimanyu knew how to enter the Chakravyuh, but not how to leave it.</p>
+      <p class="muted" style="margin-top:24px;">The Chakravyuh is remembered for one property: <b>easy to enter, deadly to escape</b>. Rings turn, gaps close, and the wheel heals itself.</p>
+    </div>
+    <div class="col" style="justify-content:center;">
+      <div class="grid" style="gap:18px;">
+        <div class="card"><h3>Most strategy puzzles</h3><p>Have an intended solution. You find it, and the game is solved.</p></div>
+        <div class="card" style="border-color:#6b5420;"><h3>Chakravyuha</h3><p>Simulates <b style="color:var(--gold2)">how the formation behaves</b>. Every warrior and commander reacts to you, so no single path wins.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. What it is -->
+<section class="slide" data-n="3">
+  <div class="kicker">The game</div>
+  <h2>Reach the core, defeat Duryodhana, get out alive</h2>
+  <div class="row">
+    <div style="flex: 1.45; min-width:0; display:flex; align-items:center;"><img class="shot" src="img/battle.png" alt="Battle in progress"></div>
+    <div class="col" style="flex:1; justify-content:center;">
+      <ul>
+        <li>Real-time, with <b>pause</b> and <b>slow motion</b> so you can plan</li>
+        <li>Move, shoot, volley, charge, defend, plus three one-use <b>astras</b></li>
+        <li>Disable a commander's <b>charioteer, bow or wheel</b></li>
+        <li>HP never recovers. <b>Arjuna can fall.</b></li>
+        <li>Five outcomes: Victory, Formation broken, Escaped, Fallen, Sunset</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 4. How the wheel behaves -->
+<section class="slide" data-n="4">
+  <div class="kicker">Faithful behaviour</div>
+  <h2>How the Chakravyuh fights back</h2>
+  <div class="grid g2" style="flex:1;">
+    <div class="card"><h3>⟳ Counter-rotating rings</h3><p>Each ring turns at its own speed, alternating direction. Gaps drift, and gaps in two rings line up only briefly.</p></div>
+    <div class="card"><h3>⏱ Crossing takes time</h3><p>Passing a ring isn't instant. If warriors close the gap while you are inside it, you are thrown back and take damage. You need a real breach.</p></div>
+    <div class="card"><h3>✚ The wheel heals itself</h3><p>Neighbours close ranks to push gaps away from you, and reserves step in to refill holes after a delay.</p></div>
+    <div class="card"><h3>🔒 Easy in, hard out</h3><p>Jayadratha's gate stands open and invites you in, then seals behind you. Every ring you pass refills faster.</p></div>
+  </div>
+</section>
+
+<!-- 5. Commanders -->
+<section class="slide" data-n="5">
+  <div class="kicker">Commander AI</div>
+  <h2>Seven maharathis, each with a strength and a flaw</h2>
+  <table>
+    <tr><th>Commander</th><th>What he does</th><th>Flaw you can exploit</th></tr>
+    <tr><td>Jayadratha</td><td>Holds the gate and seals it once you enter</td><td class="muted">Never leaves the gate sector</td></tr>
+    <tr><td>Shalya</td><td>Master charioteer: reverses his ring to carry gaps away</td><td class="muted">His horses tire, so the ring stalls</td></tr>
+    <tr><td>Kripa</td><td>Tightens his ring, strong morale aura</td><td class="muted">Slow to decide</td></tr>
+    <tr><td>Karna</td><td>Proud duelist: leaves his post to challenge you</td><td class="muted">Baitable; break his chariot wheel</td></tr>
+    <tr><td>Ashwatthama</td><td>Grows stronger over time, orders focus fire</td><td class="muted">Rages when an ally falls, abandoning his ring</td></tr>
+    <tr><td>Drona</td><td>Predicts your next crossing from your movement history</td><td class="muted">Feints mislead him</td></tr>
+    <tr><td>Duryodhana</td><td>The king: the army's morale anchor</td><td class="muted">Panics and pulls reserves inward, weakening the exit</td></tr>
+  </table>
+</section>
+
+<!-- 6. Emergence -->
+<section class="slide" data-n="6">
+  <div class="kicker">Why there is no fixed solution</div>
+  <h2>We write rules, not solutions</h2>
+  <div class="flow" style="margin-bottom: 30px;">
+    <div class="card"><h3>1 · Warriors</h3><p>Hold the slot, close ranks, refill, morale, waver, flee, elephant rampage</p></div>
+    <div class="arrow">→</div>
+    <div class="card"><h3>2 · Formation</h3><p>Rotation, gate, sealing, reserves, which rings can see you</p></div>
+    <div class="arrow">→</div>
+    <div class="card"><h3>3 · Commanders</h3><p>Observe Arjuna and give orders: tighten, reverse, reinforce, duel, panic</p></div>
+    <div class="arrow">⇄</div>
+    <div class="card" style="border-color:#6b5420;"><h3>Arjuna</h3><p>Every action changes the state the three layers react to</p></div>
+  </div>
+  <p class="muted"><b>Example chain, not scripted:</b> kill an elephant → it rampages into its own line → neighbours waver and flee → a real breach opens → Drona rushes reserves there → the far side of his ring thins out → a new opportunity appears somewhere else.</p>
+</section>
+
+<!-- 7. Engineering -->
+<section class="slide" data-n="7">
+  <div class="kicker">Engineering</div>
+  <h2>A deterministic simulation core</h2>
+  <div class="row">
+    <div class="col">
+      <ul>
+        <li><b>Pure battle logic</b> in <code>src/sim/</code>: no browser APIs, no <code>Math.random</code>, no clock</li>
+        <li><code>step(state, actions)</code> is the only way time advances (10 ticks/sec)</li>
+        <li><b>Seeded RNG:</b> same seed + same inputs = the same battle, so any battle can be replayed</li>
+        <li>Rendering and UI only <b>read</b> state and send actions. No rules live there.</li>
+        <li>Every tunable number in one config, plus difficulty presets</li>
+      </ul>
+    </div>
+    <div class="col" style="flex:.8; justify-content:center;">
+      <div class="card" style="text-align:center; padding: 18px;">
+        <p style="color:var(--text); font-size:19px;">Input (keys) → <b>Action</b></p>
+        <p style="margin:6px 0; color:var(--gold);">↓</p>
+        <p style="color:var(--text); font-size:19px;"><code>step()</code>: warriors · formation · commanders</p>
+        <p style="margin:6px 0; color:var(--gold);">↓</p>
+        <p style="color:var(--text); font-size:19px;">World state + events</p>
+        <p style="margin:6px 0; color:var(--gold);">↓</p>
+        <p style="color:var(--text); font-size:19px;">Canvas renderer · HUD · hints</p>
+      </div>
+      <p class="muted" style="margin-top:16px; font-size:17px; text-align:center;">TypeScript · Vite · HTML Canvas · Vitest</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8. Validation -->
+<section class="slide" data-n="8">
+  <div class="kicker">Testing that it really is emergent</div>
+  <h2>Hundreds of headless battles, seven AI strategies</h2>
+  <div class="row">
+    <div class="col">
+      <p class="muted" style="margin-bottom:20px;">Bots play <b>aggressive, flanker, patient, feinter, breacher, astra-heavy</b> and <b>random</b> strategies across many seeds. A diversity report checks that no single strategy dominates.</p>
+      <table>
+        <tr><th>Difficulty</th><th>Careful bot wins</th><th>Charge-in bot wins</th></tr>
+        <tr><td>Easy</td><td>~100%</td><td>~50%</td></tr>
+        <tr><td>Normal</td><td>~90%</td><td>0%</td></tr>
+        <tr><td>Hard</td><td>~55%</td><td>0%</td></tr>
+      </table>
+      <p class="muted" style="margin-top:14px; font-size:18px;">Reading the formation wins. Brute force fails.</p>
+    </div>
+    <div class="col" style="flex:.75; gap:18px;">
+      <div class="card"><div class="big">17</div><p>simulation tests: determinism, replay, crossing, refill, commander flaws</p></div>
+      <div class="card"><div class="big">🤖</div><p>A browser <b style="color:var(--gold2)">playtest bot</b> plays the real game reading only on-screen text, so it acts like a first-time player</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9. Player experience -->
+<section class="slide" data-n="9">
+  <div class="kicker">Player experience</div>
+  <h2>Learnable in a minute</h2>
+  <div class="row">
+    <div style="flex:1.45; min-width:0; display:flex; align-items:center;"><img class="shot" src="img/tutorial.png" alt="Interactive tutorial"></div>
+    <div class="col" style="flex:1; justify-content:center;">
+      <ul>
+        <li><b>Interactive tutorial</b> (13 steps) on a small 3-ring practice wheel</li>
+        <li>Camera keeps Arjuna at the bottom, facing the centre</li>
+        <li>All controls on screen; a live hint line says what to do next</li>
+        <li>Breach assist: numbered red targets show what to shoot</li>
+        <li>Tooltips and a glossary for every term (HP, corridor, breach…)</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 10. Process -->
+<section class="slide" data-n="10">
+  <div class="kicker">How it was built</div>
+  <h2>Built with Claude Code, shaped by playtests</h2>
+  <div class="grid g3" style="flex:1;">
+    <div class="card"><h3>Plan → build → verify</h3><p>Milestones M0–M4: formation alive → Arjuna enters → the formation thinks → emergence check → tuning. Each milestone ended with tests passing and a commit.</p></div>
+    <div class="card"><h3>Feedback loop</h3><p>Five playtest rounds turned into concrete changes: visible controls, the tutorial, shooting back at the outer ring, Arjuna able to die, the arrow facing its direction.</p></div>
+    <div class="card"><h3>Context in the repo</h3><p>Vision, rule spec, a dated decision log and a progress log live in <code>docs/</code>. The full Claude Code sessions are in <code>claude-sessions/</code>.</p></div>
+  </div>
+</section>
+
+<!-- 11. Roadmap -->
+<section class="slide" data-n="11">
+  <div class="kicker">What's next</div>
+  <h2>One wheel down. Many formations to go.</h2>
+  <div class="row">
+    <div class="col">
+      <ul>
+        <li><b>Done:</b> the Chakra vyuha as a playable, tested, emergent simulation</li>
+        <li><b>Next:</b> tune it from more playtests</li>
+        <li><b>Then:</b> new formations, each with its traditional character and needing its own strategy</li>
+        <li><b>Later:</b> art, sound and story</li>
+      </ul>
+    </div>
+    <div class="col">
+      <div class="grid g2" style="gap:14px;">
+        <div class="card"><h3>Padma</h3><p>Lotus petals fold over attackers</p></div>
+        <div class="card"><h3>Makara</h3><p>Lure into the jaws, then they snap shut</p></div>
+        <div class="card"><h3>Krauncha</h3><p>Wings encircle; the neck is the weak point</p></div>
+        <div class="card"><h3>Kurma</h3><p>Tortoise shell that must be baited open</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 12. Close -->
+<section class="slide" data-n="12">
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center;">
+    <div class="kicker">Try it</div>
+    <h1 style="font-size:64px;">Can you break the wheel?</h1>
+    <p style="margin-top:30px; font-size:28px;">▶ <a href="https://chakravyuha-lilac.vercel.app">chakravyuha-lilac.vercel.app</a></p>
+    <p style="margin-top:10px; font-size:22px;" class="muted"><a href="https://github.com/yalathiya/Chakravyuha">github.com/yalathiya/Chakravyuha</a></p>
+    <p class="muted" style="margin-top:40px; font-size:18px;">Press Enter in the game for the tutorial · Desktop browser, keyboard</p>
+  </div>
+</section>
+
+</div>
+<div id="hud">← → or click to navigate · F for fullscreen</div>
+<script>
+  // Decorative wheel on the title slide
+  const g = document.getElementById('rings');
+  const colors = ['#c9b37e', '#7ea6c9', '#d08070', '#9a948a'];
+  for (let r = 0; r < 7; r++) {
+    const radius = 300 - r * 38, n = 44 - r * 4;
+    const ring = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    ring.innerHTML = `<animateTransform attributeName="transform" type="rotate" from="0" to="${r % 2 ? -360 : 360}" dur="${70 + r * 12}s" repeatCount="indefinite"/>`;
+    for (let k = 0; k < n; k++) {
+      if (r === 0 && k < 3) continue; // the gate
+      const a = (k / n) * Math.PI * 2;
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', (radius * Math.cos(a)).toFixed(1));
+      c.setAttribute('cy', (radius * Math.sin(a)).toFixed(1));
+      c.setAttribute('r', 4 + r * 0.6);
+      c.setAttribute('style', `fill:${colors[(k + r) % 4]}; opacity:${0.35 + r * 0.06}`);
+      ring.appendChild(c);
+    }
+    g.appendChild(ring);
+  }
+  g.insertAdjacentHTML('beforeend', '<circle cx="0" cy="0" r="22" style="fill:#f0c040"/>');
+
+  // Navigation and scaling
+  const slides = [...document.querySelectorAll('.slide')];
+  let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
+  function show() {
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    location.hash = i + 1;
+  }
+  function fit() {
+    const s = Math.min(innerWidth / 1280, innerHeight / 720);
+    slides.forEach((el) => (el.style.transform = `scale(${s})`));
+  }
+  addEventListener('resize', fit);
+  addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) i = Math.min(slides.length - 1, i + 1);
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) i = Math.max(0, i - 1);
+    else if (e.key === 'Home') i = 0;
+    else if (e.key === 'End') i = slides.length - 1;
+    else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); return; }
+    else return;
+    e.preventDefault(); show();
+  });
+  addEventListener('click', (e) => {
+    if (e.target.closest('a')) return;
+    i = e.clientX > innerWidth / 3 ? Math.min(slides.length - 1, i + 1) : Math.max(0, i - 1);
+    show();
+  });
+  fit(); show();
+</script>
+</body>
+</html>

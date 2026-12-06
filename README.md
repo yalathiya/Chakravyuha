@@ -9,6 +9,8 @@ reacts to what you do, so each decision changes the battle state and opens or cl
 
 ### ▶ [Play it live: chakravyuha-lilac.vercel.app](https://chakravyuha-lilac.vercel.app)
 
+**📊 Presentation:** [slides (web)](https://chakravyuha-lilac.vercel.app/presentation/) · [PDF](docs/Chakravyuha-presentation.pdf)
+
 It runs in the browser on desktop, with keyboard controls and nothing to install. Press **Enter** for the tutorial.
 
 ![Battle in progress](docs/screenshots/battle.png)
@@ -127,6 +129,7 @@ feinter, breacher, astra-heavy, random). It checks that **no single strategy dom
 - [`docs/design/chakra-vyuha.md`](docs/design/chakra-vyuha.md): full rule spec, kept in sync with the code
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): dated log of every design decision and the reason for it
 - [`docs/PROGRESS.md`](docs/PROGRESS.md): milestones, playtest feedback log, what's next
+- [`docs/Chakravyuha-presentation.pdf`](docs/Chakravyuha-presentation.pdf): project presentation (web version: `public/presentation/`)
 - [`claude-sessions/`](claude-sessions/): the full Claude Code sessions used to build this project
 
 ## Status and roadmap
