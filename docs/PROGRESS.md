@@ -34,6 +34,7 @@ so real difficulty is probably "hard". Confirm by playtest before tuning further
 - `tests/sim/chakra.test.ts`: 17 tests (determinism, replay, crossing, close-ranks, refill, commander flaws)
 - `tools/batch.ts`, `tools/policies.ts`: headless analysis (`npm run batch -- <seeds> <rings> <difficulty>`); `tools/diag/*.ts`: damage and trace diagnostics
 - `tools/playtest.mjs`: automated new-player browser playtest with screenshots (needs `npm run dev` running)
+- `tools/export-sessions.mjs` → `claude-sessions/`: redacted Claude Code session logs (re-run at the end of a session)
 - `src/ui/assist.ts` (breach reading, auto-aim), `src/ui/tutorial.ts` (tutorial steps)
 
 ## Next (in the user's order)

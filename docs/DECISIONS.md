@@ -75,3 +75,9 @@ Newest at the bottom. Format: date: decision. **Why:** reason. (Source: user / C
 - **2026-12-06**: **Arjuna's arrow faces his movement** (up = inward, down = outward, sideways along the ring; idle = toward his goal,
   i.e. the centre, then the exit once Duryodhana falls), turning smoothly. **Why:** the user saw the arrow still pointing inward while
   Arjuna was escaping outward, which looked wrong. (Source: user)
+
+## 2026-12-06: Claude sessions published in the repo
+- User asked: "also add claude sessions in mentioned url" (hackathon submission, public repo).
+- `tools/export-sessions.mjs` copies the session logs (main session plus subagents) into `claude-sessions/` as raw `.jsonl` plus a readable `.md`.
+- Privacy: e-mails are redacted (except noreply@anthropic.com). Account/org/user IDs, found anywhere in the logs, are blanked. Extra private words are passed through the `REDACT_TERMS` env var and are **never committed**.
+- The export is a snapshot. Re-run it and commit again when a session ends.
