@@ -2,6 +2,9 @@
 
 _Last updated: 2026-12-06_
 
+## Phase status
+- **Phase 1 (Chakra vyuha prototype) submitted on 2026-12-06**: git tag `phase-1`.
+
 ## Milestones (Chakra vyuha prototype)
 - [x] **M0 Setup:** git, Vite + TS + Vitest, context docs
 - [x] **M1 Formation alive:** rings, slots, alternating rotation, gate, close-ranks, refill from reserves; canvas view
