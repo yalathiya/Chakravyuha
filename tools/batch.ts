@@ -1,14 +1,16 @@
 /**
  * Headless emergence check: many battles × several play styles.
- * Usage: npm run batch -- [seeds=30] [rings=7]
+ * Usage: npm run batch -- [seeds=30] [rings=7] [difficulty=hard]
  */
+import { DIFFICULTY, type Difficulty } from '../src/sim/config';
 import { createChakraWorld } from '../src/sim/formation/chakra';
 import { step } from '../src/sim/step';
 import type { Outcome, WorldState } from '../src/sim/types';
 import { newMemory, policies } from './policies';
 
 const seeds = Number(process.argv[2] ?? 30);
-const rings = Number(process.argv[3] ?? 7);
+const difficulty = (process.argv[4] ?? 'hard') as Difficulty;
+const rings = Number(process.argv[3] || (DIFFICULTY[difficulty].rings ?? 7));
 
 interface RunResult {
   outcome: Outcome;
@@ -22,7 +24,7 @@ interface RunResult {
 }
 
 export function runBattle(policyName: string, seed: number, ringCount = rings): { result: RunResult; world: WorldState } {
-  const world = createChakraWorld(seed, { rings: ringCount });
+  const world = createChakraWorld(seed, { ...DIFFICULTY[difficulty], rings: ringCount });
   const policy = policies[policyName]!;
   const mem = newMemory(seed);
   const orders: Record<string, number> = {};

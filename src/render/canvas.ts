@@ -1,5 +1,5 @@
 /** Canvas renderer. Reads the world, never changes it. Placeholder visuals; art comes later. */
-import { ARJUNA, UNIT_STATS } from '../sim/config';
+import { ARJUNA, UNIT_STATS, crossTicks } from '../sim/config';
 import type { SimEvent, Unit, WorldState } from '../sim/types';
 import {
   boundingRings,
@@ -9,9 +9,6 @@ import {
   slotAngle,
   unitAngle,
 } from '../sim/world';
-
-/** Ticks a ring crossing takes: a gap refilling sooner than this is a trap. */
-const CROSS_TICKS = Math.ceil((ARJUNA.crossDepth + 2 * ARJUNA.edgeMargin) / ARJUNA.radialSpeed);
 
 export interface View {
   cx: number;
@@ -61,7 +58,10 @@ export function draw(
   v: View,
   selectedId: number | null,
   effects: Effect[],
+  /** Breach targets to mark (in shooting order). */
+  targets: number[] = [],
 ): void {
+  const CROSS_TICKS = crossTicks(world.config);
   const { width, height } = ctx.canvas;
   ctx.fillStyle = '#17130e';
   ctx.fillRect(0, 0, width, height);
@@ -110,6 +110,7 @@ export function draw(
   // Units
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  const labels: { text: string; x: number; y: number; color: string }[] = [];
   for (const u of world.units) {
     if (!isAlive(u)) continue;
     const s = unitScreen(world, v, u);
@@ -130,14 +131,12 @@ export function draw(
       ctx.fillStyle = '#20180c';
       ctx.font = `bold ${Math.max(9, size)}px system-ui`;
       ctx.fillText(c.name[0]!, s.x, s.y + 0.5);
-      ctx.fillStyle = c.mode === 'post' ? '#f0d8a0' : '#ff7050';
-      ctx.font = '11px system-ui';
-      const label = c.name + (c.mode !== 'post' ? ` (${c.mode})` : '');
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#17130e';
-      ctx.strokeText(label, s.x, s.y - size - 8);
-      ctx.fillText(label, s.x, s.y - size - 8);
-      ctx.lineWidth = 1;
+      labels.push({
+        text: c.name + (c.mode !== 'post' ? ` (${c.mode})` : ''),
+        x: s.x,
+        y: s.y - size - 8,
+        color: c.mode === 'post' ? '#f0d8a0' : '#ff7050',
+      });
     }
     ctx.globalAlpha = 1;
     if (u.hp < u.maxHp) {
@@ -155,6 +154,42 @@ export function draw(
       ctx.stroke();
     }
   }
+  ctx.lineWidth = 1;
+
+  // Commander names on top of everything else, outlined for readability
+  ctx.font = '11px system-ui';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#17130e';
+  for (const l of labels) {
+    ctx.strokeText(l.text, l.x, l.y);
+    ctx.fillStyle = l.color;
+    ctx.fillText(l.text, l.x, l.y);
+  }
+  ctx.lineWidth = 1;
+
+  // Breach targets: numbered red crosshairs, in the order to shoot them
+  const pulse = 0.6 + 0.4 * Math.sin(performance.now() / 180);
+  targets.forEach((id, i) => {
+    const u = world.units[id];
+    if (!u || !isAlive(u)) return;
+    const s = unitScreen(world, v, u);
+    const r = Math.max(9, UNIT_STATS[u.kind].size * v.scale * 1.1 + 6);
+    ctx.globalAlpha = pulse;
+    ctx.strokeStyle = '#ff4a3a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+    ctx.moveTo(s.x - r - 4, s.y); ctx.lineTo(s.x - r + 3, s.y);
+    ctx.moveTo(s.x + r + 4, s.y); ctx.lineTo(s.x + r - 3, s.y);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.font = 'bold 11px system-ui';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#17130e';
+    ctx.strokeText(String(i + 1), s.x + r + 2, s.y - r);
+    ctx.fillStyle = '#ff7a6a';
+    ctx.fillText(String(i + 1), s.x + r + 2, s.y - r);
+  });
   ctx.lineWidth = 1;
 
   // Gap indicators at Arjuna's angle on the bounding rings

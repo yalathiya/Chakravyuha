@@ -67,7 +67,8 @@ export function createChakraWorld(seed: number, overrides: Partial<ChakraConfig>
   for (let i = 0; i <= R; i++) {
     const isCore = i === R;
     const t = R === 1 ? 0 : Math.min(1, i / (R - 1));
-    const radius = isCore ? config.coreRadius : config.outerRadius - i * config.ringSpacing;
+    const spacing0 = R > 1 ? (config.outerRadius - config.innerRadius) / (R - 1) : 0;
+    const radius = isCore ? config.coreRadius : config.outerRadius - i * spacing0;
     const spacing = lerp(config.slotSpacingOuter, config.slotSpacingInner, t);
     const slotCount = isCore ? 3 : Math.max(6, Math.round((TAU * radius) / spacing));
     const speed = lerp(config.rotSpeedOuter, config.rotSpeedInner, t);
@@ -136,7 +137,7 @@ export function createChakraWorld(seed: number, overrides: Partial<ChakraConfig>
   world.initialUnits =
     world.units.filter((u) => isAlive(u) && !world.rings[u.ring]!.isCore).length +
     world.rings.reduce((s, r) => s + r.reserves, 0);
-  world.player = newPlayer(config, slotAngle(outer, gateCenter));
+  world.player = newPlayer(config, slotAngle(outer, gateCenter) + config.startAngleOffset);
   return world;
 }
 

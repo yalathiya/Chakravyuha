@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Chakravyuh: Chakra Vyuha prototype</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27none%27 stroke=%27%23f0c040%27 stroke-width=%272%27/%3E%3Ccircle cx=%278%27 cy=%278%27 r=%273%27 fill=%27%23f0c040%27/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/src/ui/style.css" />
   </head>
   <body>
@@ -11,6 +12,8 @@
       <section id="stage">
         <canvas id="view"></canvas>
         <div id="hint"></div>
+        <div id="tutorial" hidden></div>
+        <div id="toast"></div>
         <div id="banner" hidden></div>
         <div id="actionbar"></div>
         <div id="intro" hidden>
@@ -28,7 +31,10 @@
             There is no fixed way to win: watch, decide, adapt.</p>
             <p class="muted">The <b>hint line</b> at the top tells you what you can do right now. All keys are on the bar at the bottom
             (you can also click them). Press <kbd>F</kbd> at any time to pause and think.</p>
-            <button id="startBtn">Start battle (Enter)</button>
+            <div class="introBtns">
+              <button id="tutBtn">▶ Start tutorial (recommended) · Enter</button>
+              <button id="startBtn" class="ghost">Skip to a battle</button>
+            </div>
           </div>
         </div>
         <div id="focusTag" hidden>FOCUS: time is still. Plan your move.</div>
@@ -36,6 +42,15 @@
       <aside id="side">
         <header>
           <h1>Chakravyuh</h1>
+          <div class="row">
+            <button id="tutSideBtn">Tutorial</button>
+            <label>Difficulty
+              <select id="difficulty">
+                <option value="easy" selected>Easy</option><option value="normal">Normal</option><option value="hard">Hard</option>
+              </select>
+            </label>
+            <button id="battleBtn">New battle</button>
+          </div>
           <div class="row">
             <label>Seed <input id="seed" type="number" value="1" /></label>
             <label>Rings

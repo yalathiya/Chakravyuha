@@ -2,7 +2,9 @@
  * Browser game shell: real-time loop on top of the fixed-tick sim, Focus (pause) and slow-motion,
  * keyboard/mouse input → Actions, recording of inputs for exact replay, side panels.
  */
-import { ARJUNA, COMMANDER_PARTS, TICKS_PER_SECOND } from '../sim/config';
+import { ARJUNA, COMMANDER_PARTS, DIFFICULTY, TICKS_PER_SECOND, type Difficulty } from '../sim/config';
+import { autoTarget, breachInfo, kingIfInRange, type BreachInfo } from './assist';
+import { TUTORIAL_STEPS, type TutorialFlags } from './tutorial';
 import { createChakraWorld } from '../sim/formation/chakra';
 import { shotBlocker } from '../sim/player';
 import type { ReplayLog } from '../sim/replay';
@@ -24,8 +26,6 @@ import {
 import { computeView, draw, unitScreen, type Effect, type View } from '../render/canvas';
 
 const TICK_MS = 1000 / TICKS_PER_SECOND;
-/** Ticks a ring crossing takes: a gap refilling sooner than this is a trap. */
-const CROSS_TICKS = Math.ceil((ARJUNA.crossDepth + 2 * ARJUNA.edgeMargin) / ARJUNA.radialSpeed);
 
 interface KeyDef {
   key: string;
@@ -82,6 +82,11 @@ export class Game {
   private acc = 0;
   private last = performance.now();
   private panelTimer = 0;
+  private mode: 'battle' | 'tutorial' = 'battle';
+  private tutStep = 0;
+  private tutFlags: TutorialFlags = { pauseToggles: 0, defendTicks: 0, thrownBack: 0, next: false };
+  private lastThrownTick = -999;
+  private tutRendered = '';
 
   constructor() {
     this.canvas = $('view');
@@ -91,13 +96,20 @@ export class Game {
     this.resize();
     if (location.hash !== '#play') this.showIntro(); // #play skips the intro (handy for testing)
     requestAnimationFrame((t) => this.frame(t));
+    if (import.meta.env.DEV) (window as unknown as { __chakra: Game }).__chakra = this; // for automated playtests
   }
 
   restart(): void {
     const seed = Number(($<HTMLInputElement>('seed')).value) || 1;
     const rings = Number(($<HTMLSelectElement>('rings')).value) || 7;
-    this.world = createChakraWorld(seed, { rings });
-    this.log = { version: 1, seed, config: { rings }, frames: [] };
+    const diff = ($<HTMLSelectElement>('difficulty')).value as Difficulty;
+    const overrides = this.mode === 'tutorial' ? { ...DIFFICULTY.learning } : { ...DIFFICULTY[diff], rings };
+    this.world = createChakraWorld(seed, overrides);
+    this.log = { version: 1, seed, config: overrides, frames: [] };
+    this.tutStep = 0;
+    this.tutFlags = { pauseToggles: 0, defendTicks: 0, thrownBack: 0, next: false };
+    this.lastThrownTick = -999;
+    this.tutRendered = '';
     this.selected = null;
     this.effects = [];
     this.queued = [];
@@ -112,17 +124,20 @@ export class Game {
       text: 'The Chakravyuh turns before you. The gate (green) stands open beside Jayadratha. Enter... if you dare.',
     });
     this.updatePanels();
+    if (this.mode === 'tutorial') this.setPaused(true); // first tutorial step is read-then-Next
+  }
+
+  /** Start the tutorial or a battle (from the intro card or the side panel). */
+  private startMode(mode: 'battle' | 'tutorial'): void {
+    this.mode = mode;
+    $('intro').hidden = true;
+    this.restart();
+    this.canvas.focus();
   }
 
   private showIntro(): void {
     $('intro').hidden = false;
     this.setPaused(true);
-  }
-
-  private startBattle(): void {
-    $('intro').hidden = true;
-    this.canvas.focus();
-    this.setPaused(false);
   }
 
   private setPaused(p: boolean) {
@@ -138,7 +153,7 @@ export class Game {
       if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'tab'].includes(k)) e.preventDefault();
       if (e.repeat) return;
       if (!$('intro').hidden) {
-        if (k === 'enter' || k === ' ') this.startBattle();
+        if (k === 'enter') this.startMode('tutorial');
         return;
       }
       this.keys.add(k);
@@ -147,7 +162,18 @@ export class Game {
     window.addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
     window.addEventListener('blur', () => this.keys.clear());
     this.bindActionBar();
-    $('startBtn').onclick = () => this.startBattle();
+    $('startBtn').onclick = () => this.startMode('battle');
+    $('tutBtn').onclick = () => this.startMode('tutorial');
+    $('tutSideBtn').onclick = () => this.startMode('tutorial');
+    $('battleBtn').onclick = () => this.startMode('battle');
+    $('tutorial').addEventListener('click', (e) => {
+      const id = (e.target as HTMLElement).id;
+      if (id === 'tutNext') {
+        this.tutFlags.next = true;
+        this.setPaused(false);
+        this.updatePanels();
+      } else if (id === 'tutSkip') this.startMode('battle');
+    });
     $('howBtn').onclick = () => this.showIntro();
     this.bindMouse();
     // A clicked button must not keep focus, or Space/Enter would press it again.
@@ -162,7 +188,10 @@ export class Game {
   private press(k: string): void {
       const astras: Record<string, Astra> = { '1': 'agneya', '2': 'vayavya', '3': 'sammohana' };
       const parts: Record<string, CommanderPart> = { '7': 'charioteer', '8': 'bow', '9': 'wheel' };
-      if (k === 'f') this.setPaused(!this.paused);
+      if (k === 'f') {
+        this.setPaused(!this.paused);
+        if (this.mode === 'tutorial') this.tutFlags.pauseToggles++;
+      }
       else if (k === 'g') this.toggleSlow();
       else if (k === 'r') this.restart();
       else if (k === 'q') this.queue({ type: 'volley' });
@@ -194,7 +223,7 @@ export class Game {
     });
 
     $('restart').onclick = () => this.restart();
-    $('focus').onclick = () => this.setPaused(!this.paused);
+    $('focus').onclick = () => this.press('f');
     $('slow').onclick = () => this.toggleSlow();
     $('saveReplay').onclick = () => this.saveReplay();
   }
@@ -250,12 +279,12 @@ export class Game {
   }
 
   /** What should the player consider right now? Reads the sim; never changes it. */
-  private computeHint(): string {
+  private computeHint(b: BreachInfo | null): string {
     const w = this.world;
     const p = w.player;
     if (w.outcome) return 'The battle is over. Press <kbd>R</kbd> to fight again.';
     if (this.paused) return 'Time is paused: look, plan, queue actions. Press <kbd>F</kbd> to resume.';
-    const lowHp = p.hp < ARJUNA.hp * 0.3 ? '<b class="bad">Low HP!</b> Hold <kbd>Shift</kbd> to defend. ' : '';
+    const lowHp = p.hp < w.config.arjunaHp * 0.3 ? '<b class="bad">Low HP!</b> Hold <kbd>Shift</kbd> to defend. ' : '';
     const R = ringCount(w);
     const c = playerCorridor(w);
     if (p.crossing) {
@@ -270,27 +299,63 @@ export class Game {
       return 'You face the open gate. Hold <kbd>W</kbd> to enter the Chakravyuh. It will close behind you.';
     }
     if (w.coreDefeated && c === 0) return lowHp + 'You are out of the rings! Hold <kbd>S</kbd> to break free.';
-    if (!w.coreDefeated && c === R) return lowHp + 'The core! Click <b>Duryodhana</b> and hold <kbd>Space</kbd> to strike him down.';
-    const outward = w.coreDefeated;
-    const ri = outward ? c - 1 : c;
-    const key = outward ? 'S' : 'W';
-    const ring = w.rings[ri]!;
-    const goal = outward ? 'Duryodhana is dead: fight your way OUT.' : '';
-    if (!isPassable(w, ri, p.theta)) {
-      return lowHp + goal + ` Ring ${ri + 1} is <b class="bad">closed</b> in front of you. Shoot the warrior there (<kbd>Space</kbd>) and his neighbours (<kbd>Q</kbd> volley), or move <kbd>A</kbd>/<kbd>D</kbd> to find a weak spot.`;
+    if (!w.coreDefeated && c === R) {
+      return kingIfInRange(w)
+        ? lowHp + '<b>Duryodhana is in range!</b> Hold <kbd>Space</kbd> to strike him down.'
+        : lowHp + 'The core chamber! Hold <kbd>W</kbd> to close in on <b>Duryodhana</b> (centre) until he is in range.';
     }
-    const k = nearestSlot(ring, p.theta);
-    const refillSoon = !ring.starved && ring.reserves > 0 && ring.refill[k]! >= 0 && ring.refill[k]! <= CROSS_TICKS;
-    if (refillSoon) return lowHp + goal + ' <b style="color:#ff9a30">Orange gap:</b> reinforcements arrive before you could get through. Wait, or open another gap.';
-    const n = ring.slotCount;
-    const guards = [(k + 1) % n, (k - 1 + n) % n].filter((s) => {
-      const id = ring.slots[s]!;
-      if (id < 0) return false;
-      const u = w.units[id]!;
-      return u.state === 'holding' && u.stunned <= 0 && u.morale >= 30 && u.kind !== 'maharathi';
-    }).length;
-    if (guards > 0) return lowHp + goal + ` Gap open, but ${guards === 2 ? 'both neighbours' : 'a neighbour'} can close it while you cross. Shoot them first (<kbd>Q</kbd>), or risk it with <kbd>${key}</kbd>.`;
-    return lowHp + goal + ` <b class="ok">Breach open!</b> Hold <kbd>${key}</kbd> now to cross ring ${ri + 1}.`;
+    if (!b) return lowHp;
+    const goal = b.outward ? '<b>Duryodhana is dead: fight your way OUT.</b> ' : '';
+    const n = b.targets.length;
+    switch (b.status) {
+      case 'closed':
+        return lowHp + goal + `Ring ${b.ring + 1} is <b class="bad">closed</b> here. Hold <kbd>Space</kbd> to shoot the <b class="bad">${n} red target${n === 1 ? '' : 's'}</b> (in order), or <kbd>Q</kbd> to volley.`;
+      case 'trap':
+        return lowHp + goal + '<b style="color:#ff9a30">Orange gap:</b> reinforcements arrive before you could get through. Wait a moment, or move <kbd>A</kbd>/<kbd>D</kbd> to another spot.';
+      case 'guarded':
+        return lowHp + goal + `Gap open, but <b class="bad">${n} neighbour${n === 1 ? '' : 's'}</b> can close it while you cross. Keep shooting (<kbd>Space</kbd>/<kbd>Q</kbd>), or risk it with <kbd>${b.key}</kbd>.`;
+      case 'open':
+        return lowHp + goal + `<b class="ok">Breach open!</b> Hold <kbd>${b.key}</kbd> now to cross ring ${b.ring + 1}.`;
+    }
+  }
+
+  /** Advance and render the tutorial card. */
+  private updateTutorial(b: BreachInfo | null): void {
+    const card = $('tutorial');
+    if (this.mode !== 'tutorial') {
+      card.hidden = true;
+      return;
+    }
+    const sel = this.selected !== null ? this.world.units[this.selected] : undefined;
+    const ctx = { world: this.world, breach: b, selected: sel && isAlive(sel) ? sel : undefined, flags: this.tutFlags };
+    let step = TUTORIAL_STEPS[this.tutStep];
+    while (step && step.done(ctx)) {
+      this.tutStep++;
+      this.tutFlags.next = false;
+      step = TUTORIAL_STEPS[this.tutStep];
+      if (step?.manual) this.setPaused(true);
+    }
+    const thrown = this.world.tick - this.lastThrownTick < 60;
+    const key = `${this.tutStep}|${thrown}`;
+    if (key === this.tutRendered) {
+      const live = document.getElementById('tutLive');
+      if (live) live.innerHTML = this.computeHint(b);
+      return;
+    }
+    this.tutRendered = key;
+    card.hidden = false;
+    if (!step) {
+      card.innerHTML = `<div class="tstep">Tutorial complete</div><h3>Well fought, Arjuna!</h3>
+        <p>Now try a real battle: choose a difficulty on the right and press <b>New battle</b>.</p>
+        <button id="tutSkip">Play a battle</button>`;
+      return;
+    }
+    card.innerHTML = `<div class="tstep">Tutorial · step ${this.tutStep + 1} of ${TUTORIAL_STEPS.length}</div>
+      <h3>${step.title}</h3><p>${step.text}</p>
+      <div id="tutLive">${this.computeHint(b)}</div>
+      ${thrown ? '<p class="warn">Thrown back! The gap closed while you crossed. Shoot the red targets again to widen the breach, then drive through again.</p>' : ''}
+      <div class="tbtns">${step.manual ? '<button id="tutNext">Next ▶</button>' : '<span class="muted">Do it to continue…</span>'}
+      <button id="tutSkip" class="ghost">Skip tutorial</button></div>`;
   }
 
   private toggleSlow() {
@@ -337,7 +402,7 @@ export class Game {
     }
     if (k.has(' ') && this.world.player.cd.shoot === 0) {
       let target = this.selected !== null ? this.world.units[this.selected] : undefined;
-      if (!target || shotBlocker(this.world, target)) target = this.nearestTargetable();
+      if (!target || shotBlocker(this.world, target)) target = autoTarget(this.world, this.assistOn());
       if (target) actions.push({ type: 'shoot', targetId: target.id });
     }
     actions.push(...this.queued);
@@ -349,24 +414,62 @@ export class Game {
     const actions = this.collectActions();
     if (actions.length) this.log.frames.push({ tick: this.world.tick + 1, actions });
     const events = step(this.world, actions);
+    if (this.mode === 'tutorial' && this.world.player.defending) this.tutFlags.defendTicks++;
     for (const ev of events) this.handleEvent(ev);
     if (this.world.outcome) {
       const p = this.world.player;
       const banner = $('banner');
       banner.innerHTML =
         `${events.find((e) => e.type === 'outcome')?.text ?? ''}` +
-        `<small>Time ${fmtTime(this.world.tick)} · Kills ${p.kills} · Deepest ring ${p.deepest} · Astras used ${this.world.intel.astrasUsed}<br>Press R to fight again (same seed = same formation).</small>`;
+        `<small>Time ${fmtTime(this.world.tick)} · Kills ${p.kills} · Deepest ring ${p.deepest} · Astras used ${this.world.intel.astrasUsed}<br>${this.mode === 'tutorial' ? 'Press R to repeat the tutorial, or New battle (right panel) for a real fight.' : 'Press R to fight again (same seed = same formation).'}</small>`;
       banner.hidden = false;
       this.setPaused(true);
     }
   }
 
+  /** Assists (target markers, smart auto-aim) are on in the tutorial and on Easy/Normal; off on Hard. */
+  private assistOn(): boolean {
+    return this.mode === 'tutorial' || ($<HTMLSelectElement>('difficulty')).value !== 'hard';
+  }
+
+  /** Big centre-screen announcement for key moments. */
+  private toast(text: string, kind: 'good' | 'bad' | 'info' = 'info'): void {
+    const el = $('toast');
+    el.textContent = text;
+    el.className = '';
+    void el.offsetWidth; // restart the CSS animation
+    el.className = 'show ' + kind;
+  }
+
+  private fx(cls: 'shake' | 'hurt'): void {
+    const el = $('stage');
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
   private handleEvent(ev: SimEvent): void {
     if (ev.type === 'playerHit' || ev.type === 'playerAttack') {
       this.effects.push({ ev, ttl: 6 });
+      if (ev.type === 'playerHit' && (ev.amount ?? 0) >= 6) this.fx('hurt');
       return;
     }
-    if (ev.type === 'blocked') {
+    const t = ev.text ?? '';
+    if (ev.type === 'cross') {
+      const m = t.match(/ring (d+)/);
+      if (t.includes('through')) this.toast(`RING ${m?.[1]} BROKEN!`, 'good');
+      else this.toast(`Out of ring ${m?.[1]}`, 'good');
+    } else if (ev.type === 'commander') this.toast(t, t.includes('falls') || t.includes('fallen') || t.includes('stranded') || t.includes('cut') || t.includes('cannot move') ? 'good' : 'info');
+    else if (ev.type === 'astra') this.toast(t.split('!')[0] + '!', 'info');
+    else if (ev.type === 'order' && /leaves his post|panics|rages/.test(t)) this.toast(t, 'bad');
+    else if (ev.type === 'blocked' && t.includes('thrown back')) {
+      this.fx('shake');
+      this.toast('Thrown back! The gap closed.', 'bad');
+    }
+    if (ev.type === 'blocked' && ev.text?.includes('thrown back')) {
+      this.tutFlags.thrownBack++;
+      this.lastThrownTick = ev.tick;
+    } else if (ev.type === 'blocked') {
       // throttle: blocked fires each tick while pushing against a closed ring
       if (this.world.tick % 15 !== 0) return;
     }
@@ -397,7 +500,8 @@ export class Game {
       }
     }
     this.resize();
-    draw(this.ctx, this.world, this.view, this.selected, this.effects);
+    const b = this.assistOn() && !this.world.outcome ? breachInfo(this.world) : null;
+    draw(this.ctx, this.world, this.view, this.selected, this.effects, b ? b.targets : []);
     if ((this.panelTimer -= dt) <= 0) {
       this.updatePanels();
       this.panelTimer = 150;
@@ -427,10 +531,13 @@ export class Game {
     const gapIn = c < R ? isPassable(w, c, p.theta) : false;
     const gapOut = c > 0 ? isPassable(w, c - 1, p.theta) : true;
     this.updateActionBar();
-    $('hint').innerHTML = this.computeHint();
+    const breach = breachInfo(this.world);
+    this.updateTutorial(breach);
+    $('hint').hidden = this.mode === 'tutorial' && !this.world.outcome;
+    $('hint').innerHTML = this.computeHint(breach);
     $('status').innerHTML = `
       <div class="kv"><b>${where}</b><span class="muted">${fmtTime(w.tick)}</span></div>
-      ${bar('HP', p.hp, ARJUNA.hp, '#d04030')}
+      ${bar('HP', p.hp, w.config.arjunaHp, '#d04030')}
       ${bar('Stamina', p.stamina, ARJUNA.stamina, '#d0b030')}
       ${bar('Chariot', p.chariot, ARJUNA.chariot, '#a07040')}
       <div class="kv"><span>Arrows ${p.arrows}</span><span>Kills ${p.kills}</span><span>Deepest ${p.deepest}/${R}</span></div>

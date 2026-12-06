@@ -15,7 +15,7 @@ import {
   ringCount,
   slotAngle,
 } from '../src/sim/world';
-import { ARJUNA } from '../src/sim/config';
+import { ARJUNA, crossTicks } from '../src/sim/config';
 import { createRng, type Rng } from '../src/sim/rng';
 
 export type Policy = (w: WorldState, mem: PolicyMemory) => Action[];
@@ -104,8 +104,7 @@ function carefulBreach(w: WorldState, mem: PolicyMemory): Action[] {
     .filter((u) => u.stunned <= 0);
   const actions: Action[] = [{ type: 'defend', on: mem.data.resting === 1 }];
   // Read the formation: is reinforcement about to fill this gap before the crossing completes?
-  const crossTicks = Math.ceil((ARJUNA.crossDepth + 2 * ARJUNA.edgeMargin) / ARJUNA.radialSpeed);
-  const refillSoon = !ring.starved && ring.reserves > 0 && ring.refill[k]! >= 0 && ring.refill[k]! <= crossTicks;
+  const refillSoon = !ring.starved && ring.reserves > 0 && ring.refill[k]! >= 0 && ring.refill[k]! <= crossTicks(w.config);
   if (blockers.length === 0 && isPassable(w, ri, p.theta) && !refillSoon) return actions.concat([moveTo(w, p.theta, dir(w))]);
   // Close up to the ring edge first (the move is blocked at the edge anyway), then wait and shoot.
   const edgeR = ring.radius + (dir(w) === 1 ? ARJUNA.edgeMargin : -ARJUNA.edgeMargin);
@@ -160,7 +159,7 @@ export const policies: Record<string, Policy> = {
     const ri = nextRing(w);
     if (ri !== null && p.astras.agneya > 0) extra.push({ type: 'astra', astra: 'agneya', ring: ri });
     else if (ri !== null && p.astras.vayavya > 0 && isPassable(w, ri, p.theta)) extra.push({ type: 'astra', astra: 'vayavya' });
-    else if (p.astras.sammohana > 0 && p.hp < ARJUNA.hp * 0.5) extra.push({ type: 'astra', astra: 'sammohana' });
+    else if (p.astras.sammohana > 0 && p.hp < w.config.arjunaHp * 0.5) extra.push({ type: 'astra', astra: 'sammohana' });
     return breach(w, p.theta, extra);
   },
 

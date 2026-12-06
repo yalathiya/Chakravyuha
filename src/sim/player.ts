@@ -209,7 +209,7 @@ export function movePlayer(world: WorldState, events: SimEvent[]): void {
       return;
     }
     x.progress += ARJUNA.radialSpeed * speedMult;
-    const total = ARJUNA.crossDepth + 2 * m;
+    const total = world.config.crossDepth + 2 * m;
     const t = Math.min(1, x.progress / total);
     const endR = x.inward ? ring.radius - m : ring.radius + m;
     p.r = x.startR + (endR - x.startR) * t;

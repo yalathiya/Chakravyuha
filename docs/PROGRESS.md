@@ -11,6 +11,7 @@ _Last updated: 2026-12-06_
       Duryodhana panic, formation collapse
 - [x] **M4 Emergence check (first pass):** `npm run batch` with 7 play styles; balance tuned once (see below)
 - [x] **M4.5 Usability pass** (user feedback #1): Arjuna fixed at the bottom (rotating camera), on-screen key bar, contextual hint line, intro card
+- [x] **M4.6 Onboarding pass** (user feedback #2): interactive tutorial, difficulty levels, breach assist (target markers + smart auto-aim), announcements/shake/hit flash, automated new-player playtest (`npm run playtest`)
 - [ ] **M5 Human playtest** of the browser prototype ← **NEXT** (user is playtesting)
 
 ## Current balance snapshot (`npm run batch -- 30`, 7 rings)
@@ -28,7 +29,9 @@ so real difficulty is probably "hard". Confirm by playtest before tuning further
 - `src/sim/`: pure deterministic sim (`step.ts` entry; `formation/chakra.ts`, `units.ts`, `player.ts`, `commander.ts`, `config.ts`)
 - `src/render/canvas.ts`, `src/ui/game.ts`: browser prototype (placeholder visuals)
 - `tests/sim/chakra.test.ts`: 17 tests (determinism, replay, crossing, close-ranks, refill, commander flaws)
-- `tools/batch.ts`, `tools/policies.ts`: headless analysis; `tools/diag/*.ts`: damage and trace diagnostics
+- `tools/batch.ts`, `tools/policies.ts`: headless analysis (`npm run batch -- <seeds> <rings> <difficulty>`); `tools/diag/*.ts`: damage and trace diagnostics
+- `tools/playtest.mjs`: automated new-player browser playtest with screenshots (needs `npm run dev` running)
+- `src/ui/assist.ts` (breach reading, auto-aim), `src/ui/tutorial.ts` (tutorial steps)
 
 ## Next (in the user's order)
 1. User playtests (`npm run dev`) and gives feedback on feel, difficulty and readability.
@@ -42,6 +45,7 @@ so real difficulty is probably "hard". Confirm by playtest before tuning further
 
 ## Playtest feedback log
 - 2026-12-06 #1: "too hard to understand, controls must be visible; Arjuna should be at the bottom" → fixed in M4.5.
+- 2026-12-06 #2: "still too hard to break the ring and understand; provide initial help" + "test it as a user, improve to make it convenient and engaging" → M4.6. Automated playtest found and fixed: tutorial falsely advancing when thrown back, core hint not telling the player to close in, auto-aim ignoring the king, tutorial start already aligned with the gate, targets shown before entering.
 
 ## Open questions for the user
 - After playtesting: is it too hard, too easy, or too slow? Is the formation's behaviour readable?

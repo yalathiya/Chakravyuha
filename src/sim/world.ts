@@ -50,8 +50,10 @@ export function corridorOf(world: WorldState, r: number): number {
   return c;
 }
 
+/** While crossing, Arjuna still counts as in the corridor he started from, until the crossing completes. */
 export function playerCorridor(world: WorldState): number {
-  return corridorOf(world, world.player.r);
+  const p = world.player;
+  return corridorOf(world, p.crossing ? p.crossing.startR : p.r);
 }
 
 /** Rings that bound the corridor (only these can exchange fire with Arjuna). */
@@ -143,7 +145,7 @@ export function newPlayer(config: ChakraConfig, theta: number) {
   return {
     r: config.outerRadius + 45,
     theta,
-    hp: ARJUNA.hp,
+    hp: config.arjunaHp,
     stamina: ARJUNA.stamina,
     arrows: ARJUNA.arrows,
     chariot: ARJUNA.chariot,

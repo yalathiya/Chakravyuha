@@ -36,3 +36,22 @@ Newest at the bottom. Format: date: decision. **Why:** reason. (Source: user / C
 - **2026-12-06**: **Controls always visible on screen:** a clickable key bar (bottom) with cooldowns, astra counts and disabled states; a
   contextual "what you can do now" hint line (top); a how-to-play intro card on first load (`#play` in the URL skips it).
   **Why:** the user found it too hard to understand. (Source: user)
+- **2026-12-06**: **Interactive tutorial** (12 steps on a small 3-ring "learning" wheel). Each step says what to press and
+  completes when it's done; the live hint is shown inside the card. **Why:** the user found it too hard to break a ring and to
+  understand the game, and asked for initial help. (Source: user)
+- **2026-12-06**: **Difficulty levels** Learning (tutorial) / Easy (default) / Normal / Hard (= the original balance). The levers are
+  `arjunaHp`, `enemyAtkMult`, `crossDepth`, refill and close-ranks speed, rotation and reserves (`DIFFICULTY` in config.ts).
+  Batch (7 rings, 20 seeds): Easy has most styles winning; Normal is mixed (careless styles die); Hard needs careful play only.
+  (Source: Claude, after the user's feedback)
+- **2026-12-06**: **Breach assist** on Tutorial/Easy/Normal: the warriors to shoot are marked with numbered red targets, and Space
+  (nothing selected) shoots them in order; in the core it targets Duryodhana. **Off on Hard.** **Why:** shows the player *how*
+  to break a ring, while Hard still rewards reading the wheel alone. (Source: Claude)
+- **2026-12-06**: Rings are spread evenly between `outerRadius` and `innerRadius` (config), so small wheels don't leave a huge
+  empty centre. While crossing, Arjuna counts as in his start corridor (fixes a false "ring broken" when thrown back).
+  (Source: Claude, found by automated playtest)
+- **2026-12-06**: Feedback effects: centre-screen announcements (ring broken, commanders, astras), screen shake when thrown back,
+  red flash on heavy hits. **Why:** the user asked for it to be more engaging. (Source: user request, Claude design)
+- **2026-12-06**: **Automated new-player playtest** (`npm run playtest -- <outDir> <url> [tutorial|battle]`): puppeteer-core drives
+  headless Edge/Chrome, reads only the on-screen text and presses what it says, and saves screenshots. Results: tutorial completed
+  (victory in ~52 s game time); an Easy 7-ring battle won in 1:27 following hints alone. **Why:** the user asked Claude to test as a
+  user. (Source: user)

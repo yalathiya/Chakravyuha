@@ -27,7 +27,8 @@ export const UNIT_STATS: Record<UnitKind, UnitStats> = {
 export interface ChakraConfig {
   rings: number; // 3..7 (excluding core)
   outerRadius: number;
-  ringSpacing: number;
+  /** Radius of the innermost ring; the rings are spread evenly between outerRadius and this. */
+  innerRadius: number;
   coreRadius: number;
   /** Desired arc distance between slots, outer ring → inner ring (interpolated). */
   slotSpacingOuter: number;
@@ -45,12 +46,19 @@ export interface ChakraConfig {
   /** Angular window (rad) around Arjuna where the formation pushes gaps away. */
   threatWindow: number;
   maxTicks: number; // sunset
+  /** Difficulty levers. */
+  arjunaHp: number;
+  enemyAtkMult: number;
+  /** Depth of a ring line: crossing takes (crossDepth + 2*edgeMargin) / radialSpeed ticks. */
+  crossDepth: number;
+  /** Arjuna starts this far (rad) from the gate. The tutorial uses it so the player practises moving. */
+  startAngleOffset: number;
 }
 
 export const DEFAULT_CHAKRA: ChakraConfig = {
   rings: 7,
   outerRadius: 300,
-  ringSpacing: 38,
+  innerRadius: 72,
   coreRadius: 16,
   slotSpacingOuter: 44,
   slotSpacingInner: 30,
@@ -64,7 +72,36 @@ export const DEFAULT_CHAKRA: ChakraConfig = {
   shiftDuration: 6,
   threatWindow: 0.3,
   maxTicks: 6000, // 10 minutes
+  arjunaHp: 1200,
+  enemyAtkMult: 1,
+  crossDepth: 12,
+  startAngleOffset: 0,
 };
+
+export type Difficulty = 'learning' | 'easy' | 'normal' | 'hard';
+
+/**
+ * Difficulty presets (overrides on DEFAULT_CHAKRA, which equals 'hard').
+ * learning = the tutorial wheel: 3 slow rings, few reserves, weak enemies.
+ */
+export const DIFFICULTY: Record<Difficulty, Partial<ChakraConfig>> = {
+  learning: {
+    rings: 3, arjunaHp: 2500, enemyAtkMult: 0.35, crossDepth: 4, refillDelay: 90, shiftInterval: 14,
+    rotSpeedOuter: 0.2, rotSpeedInner: 0.3, reserveFracOuter: 0.3, reserveFracInner: 0.2,
+    startAngleOffset: 0.35, innerRadius: 150,
+  },
+  easy: {
+    arjunaHp: 1800, enemyAtkMult: 0.55, crossDepth: 6, refillDelay: 70, shiftInterval: 10,
+    rotSpeedOuter: 0.28, rotSpeedInner: 0.5, reserveFracOuter: 0.45, reserveFracInner: 0.25,
+  },
+  normal: { arjunaHp: 1400, enemyAtkMult: 0.8, crossDepth: 9, refillDelay: 55, shiftInterval: 8 },
+  hard: {},
+};
+
+/** Ticks a ring crossing takes. A gap that refills sooner than this is a trap. */
+export function crossTicks(config: ChakraConfig): number {
+  return Math.ceil((config.crossDepth + 2 * ARJUNA.edgeMargin) / ARJUNA.radialSpeed);
+}
 
 /** Troop mix by depth (0 = outer, 1 = innermost). Interpolated between these. */
 export const MIX_OUTER: Record<Exclude<UnitKind, 'maharathi'>, number> = {
@@ -103,7 +140,7 @@ export const MORALE = {
 };
 
 export const ARJUNA = {
-  hp: 1200,
+  hp: 1200, // default; the world uses config.arjunaHp
   stamina: 100,
   arrows: 400,
   chariot: 100,
@@ -127,7 +164,6 @@ export const ARJUNA = {
     sammohana: { stun: 70, radius: 140 },
   },
   edgeMargin: 4, // how close to a ring line Arjuna can stand
-  crossDepth: 12, // depth of a ring line: crossing takes (crossDepth + 2*edgeMargin) / radialSpeed ticks
   crushDamage: 20,
   crushChariot: 5,
   exitDistance: 30, // beyond outer ring = left the formation

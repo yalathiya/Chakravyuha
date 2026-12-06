@@ -28,7 +28,7 @@ export function effectiveAtk(world: WorldState, u: Unit): number {
 
 export function damagePlayer(world: WorldState, amount: number, from: number, events: SimEvent[]): void {
   const p = world.player;
-  let dmg = amount * ARJUNA.armor * range(world.rng, 0.8, 1.2);
+  let dmg = amount * world.config.enemyAtkMult * ARJUNA.armor * range(world.rng, 0.8, 1.2);
   if (p.defending) dmg *= ARJUNA.defendMult;
   p.hp -= dmg;
   p.chariot = Math.max(0, p.chariot - dmg * ARJUNA.chariotDamageShare);
