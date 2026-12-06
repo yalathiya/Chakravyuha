@@ -9,9 +9,9 @@ reacts to what you do, so each decision changes the battle state and opens or cl
 
 ### ▶ [Play it live: chakravyuha-lilac.vercel.app](https://chakravyuha-lilac.vercel.app)
 
-**📊 Presentation:** [slides (web)](https://chakravyuha-lilac.vercel.app/presentation/) · [PDF](docs/Chakravyuha-presentation.pdf)
-
 It runs in the browser on desktop, with keyboard controls and nothing to install. Press **Enter** for the tutorial.
+
+**📊 Presentation:** [slides (web)](https://chakravyuha-lilac.vercel.app/presentation/) · [PDF](docs/Chakravyuha-presentation.pdf)
 
 ![Battle in progress](docs/screenshots/battle.png)
 
