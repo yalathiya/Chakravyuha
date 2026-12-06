@@ -4,16 +4,40 @@ _Last updated: 2026-12-06_
 
 ## Milestones (Chakra vyuha prototype)
 - [x] **M0 Setup:** git, Vite + TS + Vitest, context docs
-- [ ] **M1 Formation alive:** rings, slots, rotation, gate, close-ranks, refill; canvas view; tests
-- [ ] **M2 Arjuna enters:** actions, combat, ring sealing, Focus/pause UI, event log
-- [ ] **M3 Formation thinks:** commander AI and personalities, morale and fleeing, elephant rampage
-- [ ] **M4 Emergence check:** `npm run batch` diversity report; tune balance
+- [x] **M1 Formation alive:** rings, slots, alternating rotation, gate, close-ranks, refill from reserves; canvas view
+- [x] **M2 Arjuna enters:** actions (move, shoot, volley, charge, defend, 3 astras, disable commander parts),
+      timed ring crossing with throw-back, ring sealing, Focus/pause + slow-mo, event log, replay save
+- [x] **M3 Formation thinks:** 7 commanders with personality and flaw, morale/fleeing cascades, elephant rampage,
+      Duryodhana panic, formation collapse
+- [x] **M4 Emergence check (first pass):** `npm run batch` with 7 play styles; balance tuned once (see below)
+- [ ] **M5 Human playtest** of the browser prototype ← **NEXT**
 
-## In progress
-- M1–M3 sim core
+## Current balance snapshot (`npm run batch -- 30`, 7 rings)
+| Style | Win | Fallen | Notes |
+|---|---|---|---|
+| breacher (reads refill timers, opens 3-wide breaches) | 30/30 | 0 | perfect-information bot; ~470 HP left, ~91 s |
+| aggressive (punch straight in) | 1/30 | 29 | reaches ring 6, dies |
+| flanker / astraHeavy / patient | 0/30 | 30 | |
+| feinter (fake one sector, break another) | 0/30 | 30 | reaches ring ~3; travelling under fire is costly |
+| random | 0/30 | 30 | |
+Interpretation: decisions matter. Careless styles die, formation-reading wins. A human will be slower than the bot,
+so real difficulty is probably "hard". Confirm by playtest before tuning further.
 
-## Next
-- See unchecked milestones. After M4: optimise, then the next vyuha (suggestion: Padma or Makara, since they contrast with Chakra).
+## What exists (files)
+- `src/sim/`: pure deterministic sim (`step.ts` entry; `formation/chakra.ts`, `units.ts`, `player.ts`, `commander.ts`, `config.ts`)
+- `src/render/canvas.ts`, `src/ui/game.ts`: browser prototype (placeholder visuals)
+- `tests/sim/chakra.test.ts`: 17 tests (determinism, replay, crossing, close-ranks, refill, commander flaws)
+- `tools/batch.ts`, `tools/policies.ts`: headless analysis; `tools/diag/*.ts`: damage and trace diagnostics
+
+## Next (in the user's order)
+1. User playtests (`npm run dev`) and gives feedback on feel, difficulty and readability.
+2. Optimise and tune the Chakra from that feedback. Ideas waiting:
+   - close-ranks should also pull from 2+ slots away (today it only uses immediate neighbours)
+   - allies outside (Bhima etc.) blocked by Jayadratha's boon
+   - units leaving the ring to chase Arjuna into the corridor (encirclement), which opens gaps
+   - better diversity metric in batch (today: crossing ring@angle-bin signature)
+3. Next vyuha (suggest Padma or Makara, to contrast with Chakra). Generalise `formation/` behind an interface first.
+4. Design and graphics, then story.
 
 ## Open questions for the user
-- None yet.
+- After playtesting: is it too hard, too easy, or too slow? Is the formation's behaviour readable?

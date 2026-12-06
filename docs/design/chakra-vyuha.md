@@ -12,9 +12,16 @@ Kept in sync with `src/sim/`. All numbers live in `src/sim/config.ts`.
   (corridor 0 is outside the formation). Arjuna moves freely inside a corridor.
 
 ## Crossing a ring
-- Arjuna can cross ring `i` only where **the slot nearest his angle is empty** (a gap).
+- Arjuna can enter ring `i` only where **the slot nearest his angle is empty** (a gap).
 - Gaps come from: the open gate (ring 0 only, at the start), killed warriors, fleeing warriors, and
   warriors in transit while shifting.
+- **Crossing takes time**: (`crossDepth` + 2×`edgeMargin`) / `radialSpeed` ≈ 13 ticks. While crossing,
+  Arjuna can't turn. The ring keeps rotating under him, and warriors keep closing ranks. If the slot at his
+  angle stops being passable, he is **thrown back** to his start edge (`crushDamage` and chariot damage).
+  Releasing the move key pulls him back out with no damage.
+- Consequence: a one-warrior hole usually closes mid-crossing (close-ranks reacts in ≤ 12 ticks). A
+  real breach (blocker plus both neighbours down, or neighbours stunned or wavering) and a refill timer
+  longer than the crossing are needed. Brute force fails; reading the formation succeeds.
 - Units fight only across a corridor they bound: **rings block line of fire**. Arjuna can shoot only the
   two rings bounding his corridor, and only those rings can hit him.
 
@@ -33,7 +40,9 @@ Kept in sync with `src/sim/`. All numbers live in `src/sim/config.ts`.
   gap is pushed away from Arjuna. A unit takes some ticks to move, and its target slot stays passable
   during transit.
 - **Refill from reserves:** each ring has a reserve pool. An empty slot refills after a delay while
-  reserves remain.
+  reserves remain. Delay = `refillDelay` × (sealed ? 0.7 : 1) × the strongest active commander order
+  (tighten 0.65, or Drona's priority sector 0.55). **Orders don't stack.** Minimum 5 ticks.
+  (Stacking was tried first, and it made refills about 4 ticks, so the wheel was unbreakable.)
 - **Morale** (0–100): nearby deaths lower it. A commander's aura and time raise it.
   Below the waver threshold a unit does half damage and won't close ranks. Below the flee threshold it may **flee**, which
   opens a gap and shakes its neighbours (cascades are possible).

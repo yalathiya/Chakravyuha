@@ -1,0 +1,196 @@
+/** Canvas renderer. Reads the world, never changes it. Placeholder visuals; art comes later. */
+import { ARJUNA, UNIT_STATS } from '../sim/config';
+import type { SimEvent, Unit, WorldState } from '../sim/types';
+import {
+  boundingRings,
+  isAlive,
+  isPassable,
+  playerCorridor,
+  slotAngle,
+  unitAngle,
+} from '../sim/world';
+
+/** Ticks a ring crossing takes: a gap refilling sooner than this is a trap. */
+const CROSS_TICKS = Math.ceil((ARJUNA.crossDepth + 2 * ARJUNA.edgeMargin) / ARJUNA.radialSpeed);
+
+export interface View {
+  cx: number;
+  cy: number;
+  scale: number;
+}
+
+export interface Effect {
+  ev: SimEvent;
+  ttl: number;
+}
+
+const KIND_COLOR: Record<Unit['kind'], string> = {
+  foot: '#c9b37e',
+  archer: '#7ea6c9',
+  elephant: '#9a948a',
+  ratha: '#d08070',
+  maharathi: '#f0c040',
+};
+
+export function computeView(world: WorldState, w: number, h: number): View {
+  const extent = world.config.outerRadius + 70;
+  return { cx: w / 2, cy: h / 2, scale: Math.min(w, h) / 2 / extent };
+}
+
+export function toScreen(v: View, r: number, a: number): { x: number; y: number } {
+  return { x: v.cx + r * Math.cos(a) * v.scale, y: v.cy - r * Math.sin(a) * v.scale };
+}
+
+export function unitScreen(world: WorldState, v: View, u: Unit) {
+  return toScreen(v, world.rings[u.ring]!.radius, unitAngle(world, u));
+}
+
+export function draw(
+  ctx: CanvasRenderingContext2D,
+  world: WorldState,
+  v: View,
+  selectedId: number | null,
+  effects: Effect[],
+): void {
+  const { width, height } = ctx.canvas;
+  ctx.fillStyle = '#17130e';
+  ctx.fillRect(0, 0, width, height);
+
+  const p = world.player;
+  const corridor = playerCorridor(world);
+  const bounds = boundingRings(world);
+
+  // Corridor highlight
+  if (corridor > 0) {
+    const outerR = world.rings[corridor - 1]!.radius;
+    const innerR = world.rings[corridor]!.radius;
+    ctx.beginPath();
+    ctx.arc(v.cx, v.cy, outerR * v.scale, 0, Math.PI * 2);
+    ctx.arc(v.cx, v.cy, innerR * v.scale, 0, Math.PI * 2, true);
+    ctx.fillStyle = 'rgba(240, 192, 96, 0.05)';
+    ctx.fill();
+  }
+
+  // Ring lines
+  for (const ring of world.rings) {
+    ctx.beginPath();
+    ctx.arc(v.cx, v.cy, ring.radius * v.scale, 0, Math.PI * 2);
+    ctx.strokeStyle = bounds.includes(ring.index) ? 'rgba(240,200,120,0.35)' : 'rgba(200,170,120,0.12)';
+    ctx.lineWidth = ring.sealed ? 2 : 1;
+    ctx.setLineDash(ring.sealed ? [] : [4, 6]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Empty slots: gate (green), pending refill (grey)
+  for (const ring of world.rings) {
+    if (ring.isCore) continue;
+    for (let k = 0; k < ring.slotCount; k++) {
+      if (ring.slots[k]! >= 0) continue;
+      const s = toScreen(v, ring.radius, slotAngle(ring, k));
+      const gate = ring.gateOpen && ring.gateSlots.includes(k);
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, gate ? 5 : 3, 0, Math.PI * 2);
+      const closingSoon = !gate && !ring.starved && ring.reserves > 0 && ring.refill[k]! >= 0 && ring.refill[k]! <= CROSS_TICKS;
+      ctx.strokeStyle = gate ? '#60d060' : closingSoon ? '#ff9a30' : ring.starved ? '#804040' : '#8a7a5a';
+      ctx.stroke();
+    }
+  }
+
+  // Units
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const u of world.units) {
+    if (!isAlive(u)) continue;
+    const s = unitScreen(world, v, u);
+    const size = Math.max(2.5, UNIT_STATS[u.kind].size * v.scale * 1.1);
+    const wavering = u.morale < 30;
+    ctx.globalAlpha = wavering ? 0.5 : 1;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, size, 0, Math.PI * 2);
+    ctx.fillStyle = KIND_COLOR[u.kind];
+    ctx.fill();
+    if (u.stunned > 0) {
+      ctx.strokeStyle = '#b080ff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    if (u.kind === 'maharathi' && u.commander) {
+      const c = world.commanders.find((x) => x.id === u.commander)!;
+      ctx.fillStyle = '#20180c';
+      ctx.font = `bold ${Math.max(9, size)}px system-ui`;
+      ctx.fillText(c.name[0]!, s.x, s.y + 0.5);
+      ctx.fillStyle = c.mode === 'post' ? '#f0d8a0' : '#ff7050';
+      ctx.font = '11px system-ui';
+      ctx.fillText(c.name + (c.mode !== 'post' ? ` (${c.mode})` : ''), s.x, s.y - size - 8);
+    }
+    ctx.globalAlpha = 1;
+    if (u.hp < u.maxHp) {
+      const w = size * 2.2;
+      ctx.fillStyle = '#3a1a14';
+      ctx.fillRect(s.x - w / 2, s.y + size + 2, w, 2.5);
+      ctx.fillStyle = '#d04030';
+      ctx.fillRect(s.x - w / 2, s.y + size + 2, (w * Math.max(0, u.hp)) / u.maxHp, 2.5);
+    }
+    if (u.id === selectedId) {
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, size + 4, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+  ctx.lineWidth = 1;
+
+  // Gap indicators at Arjuna's angle on the bounding rings
+  for (const ri of bounds) {
+    const ring = world.rings[ri]!;
+    if (ring.isCore) continue;
+    const open = isPassable(world, ri, p.theta);
+    const s = toScreen(v, ring.radius, p.theta);
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 9, 0, Math.PI * 2);
+    ctx.strokeStyle = open ? '#60f060' : 'rgba(255,90,70,0.6)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  ctx.lineWidth = 1;
+
+  // Effects: arrows exchanged
+  const ps = toScreen(v, p.r, p.theta);
+  for (const e of effects) {
+    const other = e.ev.type === 'playerHit' ? e.ev.from : e.ev.to;
+    if (other === undefined || other < 0) continue;
+    const u = world.units[other]!;
+    const us = unitScreen(world, v, u);
+    ctx.globalAlpha = Math.min(1, e.ttl / 6);
+    ctx.strokeStyle = e.ev.type === 'playerHit' ? '#ff5040' : '#ffe070';
+    ctx.beginPath();
+    ctx.moveTo(us.x, us.y);
+    ctx.lineTo(ps.x, ps.y);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  // Arjuna
+  ctx.beginPath();
+  ctx.arc(ps.x, ps.y, ARJUNA.range * v.scale, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,220,120,0.08)';
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(ps.x, ps.y);
+  ctx.rotate(-p.theta + Math.PI); // face the centre
+  ctx.beginPath();
+  ctx.moveTo(11, 0);
+  ctx.lineTo(-7, 7);
+  ctx.lineTo(-7, -7);
+  ctx.closePath();
+  ctx.fillStyle = p.defending ? '#80c0ff' : '#ffd040';
+  ctx.fill();
+  ctx.strokeStyle = '#000';
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = '#ffe9a8';
+  ctx.font = 'bold 11px system-ui';
+  ctx.fillText('Arjuna', ps.x, ps.y + 18);
+}

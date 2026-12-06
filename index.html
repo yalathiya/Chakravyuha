@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chakravyuh: Chakra Vyuha prototype</title>
+    <link rel="stylesheet" href="/src/ui/style.css" />
+  </head>
+  <body>
+    <main>
+      <section id="stage">
+        <canvas id="view"></canvas>
+        <div id="banner" hidden></div>
+        <div id="focusTag" hidden>FOCUS: time is still. Plan your move.</div>
+      </section>
+      <aside id="side">
+        <header>
+          <h1>Chakravyuh</h1>
+          <div class="row">
+            <label>Seed <input id="seed" type="number" value="1" /></label>
+            <label>Rings
+              <select id="rings">
+                <option>3</option><option>4</option><option>5</option><option>6</option><option selected>7</option>
+              </select>
+            </label>
+            <button id="restart" title="R">Restart</button>
+          </div>
+          <div class="row">
+            <button id="focus" title="F">Focus (pause)</button>
+            <button id="slow" title="G">Slow-mo</button>
+            <button id="saveReplay">Save replay</button>
+          </div>
+        </header>
+        <div id="status"></div>
+        <div id="inspector"></div>
+        <details id="ringsPanel" open><summary>Formation</summary><div id="ringInfo"></div></details>
+        <div id="log"></div>
+        <details id="help">
+          <summary>Controls</summary>
+          <ul>
+            <li><b>W / S</b>: move inward / outward (crossing a ring needs a gap at your angle)</li>
+            <li><b>A / D</b>: move counter-clockwise / clockwise along your corridor</li>
+            <li><b>Click</b>: select a warrior. <b>Space</b> (hold): shoot the selected target, or the nearest one</li>
+            <li><b>Q</b>: volley &nbsp; <b>E</b>: chariot charge &nbsp; <b>Shift</b> (hold): defend</li>
+            <li><b>1</b>: Agneyastra (fire arc) &nbsp; <b>2</b>: Vayavyastra (stop rotation) &nbsp; <b>3</b>: Sammohanastra (stupor)</li>
+            <li><b>7 / 8 / 9</b>: shoot the selected maharathi's charioteer / bow / wheel</li>
+            <li><b>F</b>: Focus (pause and plan) &nbsp; <b>G</b>: slow-motion &nbsp; <b>R</b>: restart</li>
+          </ul>
+          <p><b>Reading the wheel:</b> green ring at your angle = gap open; red = closed. Empty slots: <span style="color:#60d060">green</span> = open gate, <span style="color:#ff9a30">orange</span> = reinforcements arrive before you could get through (a trap), grey = refill is further off. Crossing a ring takes time and you cannot turn mid-crossing: if the gap closes, you are thrown back.</p>
+          <p>Only the two rings bounding your corridor can hit you, or be hit by you. Gaps close and rotate away.
+          Commanders watch how you fight and adapt, but each has a flaw.</p>
+        </details>
+      </aside>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

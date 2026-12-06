@@ -21,3 +21,12 @@ Newest at the bottom. Format: date: decision. **Why:** reason. (Source: user / C
 - **2026-12-06**: Commanders get a **personality plus an exploitable flaw** (Karna baitable, Drona reacts to patterns and
   can be feinted, Duryodhana panics and recalls reserves, etc.). **Why:** an adaptive AI must stay beatable and
   readable. (Source: Claude)
+- **2026-12-06**: **Crossing a ring takes time (~13 ticks); Arjuna can't turn mid-crossing, and a closing gap throws him back.**
+  **Why:** with instant crossing, "kill one blocker, step through" won 10/10 in 39 s, which is not the Chakravyuh. Now a
+  real breach and good timing are needed. (Source: Claude, from batch analysis)
+- **2026-12-06**: **Commander refill orders don't stack** (the strongest applies). **Why:** stacking made refills ~4 ticks and the wheel
+  unbreakable (every style died, mostly from being thrown back). (Source: Claude, from damage diagnostics)
+- **2026-12-06**: Balance target for now: careless styles lose, formation-reading play wins narrowly. Final difficulty is set after
+  the human playtest. (Source: Claude, pending user feedback)
+- **2026-12-06**: UI shows readable formation cues: gap open/closed at your angle; orange empty slot = refill arrives before a crossing
+  could finish. **Why:** emergent systems must be readable, or choices feel random. (Source: Claude)

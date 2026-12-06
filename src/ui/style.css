@@ -1,0 +1,38 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #14110d; color: #e8dcc4; font: 13px/1.4 system-ui, sans-serif; }
+main { display: flex; height: 100vh; }
+#stage { flex: 1; position: relative; min-width: 0; }
+#view { width: 100%; height: 100%; display: block; cursor: crosshair; }
+#side { width: 360px; overflow-y: auto; padding: 10px 12px; background: #1c1812; border-left: 1px solid #3a3226; display: flex; flex-direction: column; gap: 8px; }
+h1 { margin: 0 0 6px; font-size: 18px; color: #f0c060; letter-spacing: 1px; }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+input, select, button { background: #2a2419; color: #e8dcc4; border: 1px solid #4a3f2e; border-radius: 4px; padding: 3px 6px; font: inherit; }
+input[type=number] { width: 70px; }
+button { cursor: pointer; }
+button:hover { background: #3a3122; }
+button.on { background: #6a4f1a; border-color: #c09030; }
+#status, #inspector, #ringInfo { background: #221d15; border: 1px solid #3a3226; border-radius: 6px; padding: 6px 8px; }
+.bar { height: 7px; background: #332b20; border-radius: 3px; overflow: hidden; margin: 1px 0 4px; }
+.bar > i { display: block; height: 100%; }
+.kv { display: flex; justify-content: space-between; gap: 8px; }
+.muted { color: #9a8c72; }
+.ok { color: #8fd18f; }
+.bad { color: #e08070; }
+#log { flex: 1; min-height: 140px; max-height: 260px; overflow-y: auto; background: #110e0a; border: 1px solid #3a3226; border-radius: 6px; padding: 6px 8px; font-size: 12px; }
+#log div { margin-bottom: 2px; }
+#log .order { color: #e0a860; }
+#log .commander { color: #f0c060; font-weight: 600; }
+#log .seal { color: #c08ad0; }
+#log .cross { color: #8fd18f; }
+#log .astra { color: #80c8f0; font-weight: 600; }
+#log .morale { color: #b0b0b0; }
+#log .outcome { color: #fff; font-weight: 700; }
+#log .invalid { color: #8a7a60; font-style: italic; }
+#ringInfo table { width: 100%; border-collapse: collapse; font-size: 12px; }
+#ringInfo td, #ringInfo th { padding: 1px 3px; text-align: left; }
+#ringInfo tr.here { background: #3a3020; }
+details summary { cursor: pointer; color: #c0a878; }
+#help ul { padding-left: 16px; margin: 4px 0; }
+#banner { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); background: rgba(20, 16, 10, 0.92); border: 2px solid #c09030; padding: 18px 26px; border-radius: 10px; font-size: 18px; text-align: center; max-width: 70%; }
+#banner small { display: block; font-size: 13px; margin-top: 8px; color: #b8a888; }
+#focusTag { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: rgba(60, 40, 90, 0.85); padding: 4px 12px; border-radius: 12px; font-weight: 600; letter-spacing: 1px; }
