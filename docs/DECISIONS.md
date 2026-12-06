@@ -72,3 +72,6 @@ Newest at the bottom. Format: date: decision. **Why:** reason. (Source: user / C
 - **2026-12-06**: **All terms explained:** a tutorial "Your status" step (HP, stamina, chariot, arrows, astras); hover tooltips with a (?)
   on all status, inspector and formation labels; a Glossary panel (ring, corridor, gap/breach, crossing, close ranks, reserves, sealed,
   morale, maharathi, modes, astra, defend, seed). **Why:** the user asked that every term a player may not know be explained. (Source: user)
+- **2026-12-06**: **Arjuna's arrow faces his movement** (up = inward, down = outward, sideways along the ring; idle = toward his goal,
+  i.e. the centre, then the exit once Duryodhana falls), turning smoothly. **Why:** the user saw the arrow still pointing inward while
+  Arjuna was escaping outward, which looked wrong. (Source: user)

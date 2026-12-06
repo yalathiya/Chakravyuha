@@ -23,6 +23,26 @@ export interface Effect {
   ttl: number;
 }
 
+/**
+ * Arjuna's on-screen heading (canvas radians: 0 = right, -PI/2 = up). He faces the way he moves:
+ * up = toward the centre, down = outward, sideways along the ring. Standing still, he faces his goal
+ * (the centre, or the way out once Duryodhana has fallen). Smoothed so he turns rather than snaps.
+ * Render-only state.
+ */
+let facing = -Math.PI / 2;
+function arjunaFacing(world: WorldState): number {
+  const p = world.player;
+  let dx = p.crossing ? 0 : p.intentAngular;
+  let dy = p.crossing ? (p.crossing.inward ? -1 : 1) : -p.intentRadial;
+  if (dx === 0 && dy === 0) dy = world.coreDefeated ? 1 : -1;
+  const target = Math.atan2(dy, dx);
+  let d = target - facing;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  facing += d * 0.25;
+  return facing;
+}
+
 const KIND_COLOR: Record<Unit['kind'], string> = {
   foot: '#c9b37e',
   archer: '#7ea6c9',
@@ -229,7 +249,7 @@ export function draw(
   ctx.stroke();
   ctx.save();
   ctx.translate(ps.x, ps.y);
-  ctx.rotate(-Math.PI / 2); // always faces up, toward the centre
+  ctx.rotate(arjunaFacing(world)); // faces where he is going
   ctx.beginPath();
   ctx.moveTo(16, 0);
   ctx.lineTo(-10, 11);

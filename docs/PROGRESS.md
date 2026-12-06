@@ -51,5 +51,7 @@ so real difficulty is probably "hard". Confirm by playtest before tuning further
 
 - 2026-12-06 #4: "explain HP and all terms" + "Arjuna doesn't die after many attacks, unrealistic" → tutorial 'Your status' step, hover tooltips (?) on all status/formation labels, Glossary panel; enemy damage raised ~3x (standing still on Easy: 8 min → under a minute), cannot shoot while defending + shield-lowering delay, floating damage numbers, smarter danger hints (defend while crossing/waiting, astras at low HP; defending doesn't heal). Playtests: tutorial won; Easy battle won in 2:33 with HP down to ~15%.
 
+- 2026-12-06 #5: "when Arjuna returns, the arrow direction doesn't change" → the arrow faces the movement direction or goal (verified with screenshots: idle-escape = down, D = right, W = up, S = down).
+
 ## Open questions for the user
 - After playtesting: is it too hard, too easy, or too slow? Is the formation's behaviour readable?
