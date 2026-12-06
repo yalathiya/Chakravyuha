@@ -55,3 +55,9 @@ Newest at the bottom. Format: date: decision. **Why:** reason. (Source: user / C
   headless Edge/Chrome, reads only the on-screen text and presses what it says, and saves screenshots. Results: tutorial completed
   (victory in ~52 s game time); an Easy 7-ring battle won in 1:27 following hints alone. **Why:** the user asked Claude to test as a
   user. (Source: user)
+- **2026-12-06**: **"Shoot back" key X** (hold): shoots the warrior on the ring *behind* Arjuna who has hurt him most in the last
+  ~4 s (else the nearest there). Hint shows "Hit from behind!" when the rear ring deals ≥ 30% of recent damage. The tutorial's
+  Defend step explains that both rings around you can shoot you (Shift blocks all directions, X shoots back, Q volley hits both
+  sides). **Why:** the user asked how to defend against or hit back at the outer ring while inside; Space auto-aim only targets
+  the breach ahead. (Source: user question)
+- **2026-12-06**: Arrow keys are shown alongside WASD on the key bar, in the tutorial and in the help. (Source: user)

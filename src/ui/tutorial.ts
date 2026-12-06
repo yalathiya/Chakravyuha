@@ -43,7 +43,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   },
   {
     title: 'Move along the outside',
-    text: `Hold <kbd>A</kbd> (left) or <kbd>D</kbd> (right) to move around the wheel.<br>
+    text: `Hold <kbd>A</kbd>/<kbd>←</kbd> (left) or <kbd>D</kbd>/<kbd>→</kbd> (right) to move around the wheel.<br>
       Line yourself up with the <b class="ok">green gate</b> (the small green circles). The gold box below tells you which way.`,
     done: (c) => {
       if (c.world.player.entered) return true;
@@ -54,7 +54,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   },
   {
     title: 'Enter the wheel',
-    text: `Hold <kbd>W</kbd> to drive forward through the gate. Keep holding until you are inside.`,
+    text: `Hold <kbd>W</kbd> (or <kbd>↑</kbd>) to drive forward through the gate. Keep holding until you are inside.`,
     done: (c) => c.world.player.entered,
   },
   {
@@ -87,8 +87,11 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   },
   {
     title: 'Defend',
-    text: `Well done, ring 2 is broken. Warriors on both sides shoot at you.<br>
-      Hold <kbd>Shift</kbd> for about 2 seconds to <b>defend</b>: you take far less damage and recover stamina.`,
+    text: `Well done, ring 2 is broken. Now you stand between two rings, and <b>both can shoot you</b>:
+      the ring ahead <i>and</i> the ring behind you (the one you just broke).<br>
+      • Hold <kbd>Shift</kbd> to <b>defend</b>: far less damage from every direction, and stamina recovers.<br>
+      • Hold <kbd>X</kbd> to <b>shoot back</b> at whoever behind you is hurting you most. <kbd>Q</kbd> volley hits both sides.<br>
+      Try it: hold <kbd>Shift</kbd> for about 2 seconds.`,
     done: (c) => c.flags.defendTicks >= 20,
   },
   {

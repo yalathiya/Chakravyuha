@@ -36,16 +36,17 @@ interface KeyDef {
 }
 const KEY_GROUPS: { title: string; keys: KeyDef[] }[] = [
   { title: 'Move', keys: [
-    { key: 'w', cap: 'W', label: 'Advance', hold: true },
-    { key: 's', cap: 'S', label: 'Fall back', hold: true },
-    { key: 'a', cap: 'A', label: 'Left', hold: true },
-    { key: 'd', cap: 'D', label: 'Right', hold: true },
+    { key: 'w', cap: 'W / ↑', label: 'Advance', hold: true, tip: 'W or Up arrow: move toward the centre (crosses a ring where there is a gap)' },
+    { key: 's', cap: 'S / ↓', label: 'Fall back', hold: true, tip: 'S or Down arrow: move outward' },
+    { key: 'a', cap: 'A / ←', label: 'Left', hold: true, tip: 'A or Left arrow: move left along your corridor' },
+    { key: 'd', cap: 'D / →', label: 'Right', hold: true, tip: 'D or Right arrow: move right along your corridor' },
   ] },
   { title: 'Fight', keys: [
-    { key: ' ', cap: 'Space', label: 'Shoot', hold: true },
+    { key: ' ', cap: 'Space', label: 'Shoot', hold: true, tip: 'Shoot the selected warrior, or the red targets ahead (the breach)' },
+    { key: 'x', cap: 'X', label: 'Shoot back', hold: true, tip: 'Shoot the warrior on the ring BEHIND you who is hurting you most' },
     { key: 'q', cap: 'Q', label: 'Volley' },
     { key: 'e', cap: 'E', label: 'Charge' },
-    { key: 'shift', cap: 'Shift', label: 'Defend', hold: true },
+    { key: 'shift', cap: 'Shift', label: 'Defend', hold: true, tip: 'Block: much less damage from every direction, stamina recovers' },
   ] },
   { title: 'Astras (1 use each)', keys: [
     { key: '1', cap: '1', label: 'Agneya', tip: 'Fire sweeps a wide arc of one ring: heavy damage and a morale shock' },
@@ -86,6 +87,8 @@ export class Game {
   private tutStep = 0;
   private tutFlags: TutorialFlags = { pauseToggles: 0, defendTicks: 0, thrownBack: 0, next: false };
   private lastThrownTick = -999;
+  /** Recent damage dealt to Arjuna, by attacker unit id (for "shoot back" and hints). */
+  private hitsBy = new Map<number, { tick: number; dmg: number }>();
   private tutRendered = '';
 
   constructor() {
@@ -110,6 +113,7 @@ export class Game {
     this.tutFlags = { pauseToggles: 0, defendTicks: 0, thrownBack: 0, next: false };
     this.lastThrownTick = -999;
     this.tutRendered = '';
+    this.hitsBy.clear();
     this.selected = null;
     this.effects = [];
     this.queued = [];
@@ -284,7 +288,11 @@ export class Game {
     const p = w.player;
     if (w.outcome) return 'The battle is over. Press <kbd>R</kbd> to fight again.';
     if (this.paused) return 'Time is paused: look, plan, queue actions. Press <kbd>F</kbd> to resume.';
-    const lowHp = p.hp < w.config.arjunaHp * 0.3 ? '<b class="bad">Low HP!</b> Hold <kbd>Shift</kbd> to defend. ' : '';
+    const lowHp =
+      (p.hp < w.config.arjunaHp * 0.3 ? '<b class="bad">Low HP!</b> Hold <kbd>Shift</kbd> to defend. ' : '') +
+      (this.hitFromBehind() && !p.crossing
+        ? '<b style="color:#ff9a30">Hit from behind!</b> Hold <kbd>X</kbd> to shoot back, or <kbd>Shift</kbd> to defend. '
+        : '');
     const R = ringCount(w);
     const c = playerCorridor(w);
     if (p.crossing) {
@@ -404,6 +412,9 @@ export class Game {
       let target = this.selected !== null ? this.world.units[this.selected] : undefined;
       if (!target || shotBlocker(this.world, target)) target = autoTarget(this.world, this.assistOn());
       if (target) actions.push({ type: 'shoot', targetId: target.id });
+    } else if (k.has('x') && this.world.player.cd.shoot === 0) {
+      const target = this.rearTarget();
+      if (target) actions.push({ type: 'shoot', targetId: target.id });
     }
     actions.push(...this.queued);
     this.queued = [];
@@ -425,6 +436,50 @@ export class Game {
       banner.hidden = false;
       this.setPaused(true);
     }
+  }
+
+  /** The ring behind Arjuna (outer side of his corridor), or -1. Inward-bound he came through it. */
+  private rearRing(): number {
+    const c = playerCorridor(this.world);
+    if (!this.world.player.entered || c === 0) return -1;
+    return this.world.coreDefeated ? (c < ringCount(this.world) ? c : -1) : c - 1;
+  }
+
+  /** "Shoot back": the warrior on the ring behind who hurt Arjuna most recently, else the nearest one there. */
+  private rearTarget(): Unit | undefined {
+    const w = this.world;
+    const ri = this.rearRing();
+    if (ri < 0) return undefined;
+    let best: Unit | undefined;
+    let bestScore = -Infinity;
+    for (const id of w.rings[ri]!.slots) {
+      if (id < 0) continue;
+      const u = w.units[id]!;
+      if (shotBlocker(w, u)) continue;
+      const h = this.hitsBy.get(id);
+      const recentDmg = h && w.tick - h.tick < 40 ? h.dmg : 0;
+      const score = recentDmg * 10 - distToPlayer(w, u);
+      if (score > bestScore) {
+        bestScore = score;
+        best = u;
+      }
+    }
+    return best;
+  }
+
+  /** Is the ring behind dealing a real share (≥ 30%) of the damage Arjuna took in the last ~2 seconds? */
+  private hitFromBehind(): boolean {
+    const w = this.world;
+    const ri = this.rearRing();
+    if (ri < 0) return false;
+    let rear = 0;
+    let total = 0;
+    for (const [id, h] of this.hitsBy) {
+      if (w.tick - h.tick >= 20) continue;
+      total += h.dmg;
+      if (w.units[id]!.ring === ri) rear += h.dmg;
+    }
+    return rear > 2 && rear >= total * 0.3;
   }
 
   /** Assists (target markers, smart auto-aim) are on in the tutorial and on Easy/Normal; off on Hard. */
@@ -452,6 +507,11 @@ export class Game {
     if (ev.type === 'playerHit' || ev.type === 'playerAttack') {
       this.effects.push({ ev, ttl: 6 });
       if (ev.type === 'playerHit' && (ev.amount ?? 0) >= 6) this.fx('hurt');
+      if (ev.type === 'playerHit' && ev.from !== undefined && ev.from >= 0) {
+        const prev = this.hitsBy.get(ev.from);
+        const recent = prev && ev.tick - prev.tick < 30 ? prev.dmg : 0;
+        this.hitsBy.set(ev.from, { tick: ev.tick, dmg: recent + (ev.amount ?? 0) });
+      }
       return;
     }
     const t = ev.text ?? '';
