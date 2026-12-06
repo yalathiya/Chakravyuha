@@ -81,3 +81,7 @@ Newest at the bottom. Format: date: decision. **Why:** reason. (Source: user / C
 - `tools/export-sessions.mjs` copies the session logs (main session plus subagents) into `claude-sessions/` as raw `.jsonl` plus a readable `.md`.
 - Privacy: e-mails are redacted (except noreply@anthropic.com). Account/org/user IDs, found anywhere in the logs, are blanked. Extra private words are passed through the `REDACT_TERMS` env var and are **never committed**.
 - The export is a snapshot. Re-run it and commit again when a session ends.
+
+## 2026-12-06: Public README for evaluators
+- User asked for a README "so evaluators can understand it properly". `README.md` covers the pitch, quick start, controls, how the formation behaves (commanders and their flaws), architecture, determinism and batch analysis, docs links and roadmap.
+- Screenshots are in `docs/screenshots/` (intro, tutorial, battle), captured from the running game with headless Edge.
