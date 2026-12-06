@@ -7,11 +7,15 @@ Jayadratha and Duryodhana.
 **There is no scripted solution.** The formation is a living system. Every warrior, ring and commander
 reacts to what you do, so each decision changes the battle state and opens or closes new possibilities.
 
+### ▶ [Play it live: chakravyuha-lilac.vercel.app](https://chakravyuha-lilac.vercel.app)
+
+It runs in the browser on desktop, with keyboard controls and nothing to install. Press **Enter** for the tutorial.
+
 ![Battle in progress](docs/screenshots/battle.png)
 
 ---
 
-## Quick start
+## Quick start (run locally)
 
 Requires **Node.js 20+**.
 

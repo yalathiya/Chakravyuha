@@ -85,3 +85,7 @@ Newest at the bottom. Format: date: decision. **Why:** reason. (Source: user / C
 ## 2026-12-06: Public README for evaluators
 - User asked for a README "so evaluators can understand it properly". `README.md` covers the pitch, quick start, controls, how the formation behaves (commanders and their flaws), architecture, determinism and batch analysis, docs links and roadmap.
 - Screenshots are in `docs/screenshots/` (intro, tutorial, battle), captured from the running game with headless Edge.
+
+## 2026-12-06: Deployed on Vercel
+- User asked to deploy on Vercel and mention it in the README. Deployed with the Vercel CLI as project `chakravyuha` (a lowercase name was required). Public URL: https://chakravyuha-lilac.vercel.app. The README links that alias because the other aliases contain the account's e-mail-derived team slug.
+- `.vercel/` and `.env*` are git-ignored (CLI link data and OIDC token).

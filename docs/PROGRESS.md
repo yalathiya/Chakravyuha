@@ -28,6 +28,9 @@ _Last updated: 2026-12-06_
 Interpretation: decisions matter. Careless styles die, formation-reading wins. A human will be slower than the bot,
 so real difficulty is probably "hard". Confirm by playtest before tuning further.
 
+## Live deployment
+- https://chakravyuha-lilac.vercel.app (Vercel project `chakravyuha`, static Vite build). Redeploy: `npx vercel deploy --prod`, or link the GitHub repo in Vercel so every push redeploys.
+
 ## What exists (files)
 - `src/sim/`: pure deterministic sim (`step.ts` entry; `formation/chakra.ts`, `units.ts`, `player.ts`, `commander.ts`, `config.ts`)
 - `src/render/canvas.ts`, `src/ui/game.ts`: browser prototype (placeholder visuals)
