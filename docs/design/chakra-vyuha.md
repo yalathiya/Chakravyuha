@@ -71,6 +71,19 @@ Disabling (Arjuna shoots a commander's part): **charioteer** (commander can't mo
   - **Vayavyastra:** wind stops both bounding rings rotating for a while and stuns units in an arc.
   - **Sammohanastra:** stuns all units within a radius (no attacks, no close-ranks).
 
+### Defend is a real trade-off
+- Defending (Shift) cuts incoming damage to ×0.35 and speeds stamina recovery, but **Arjuna cannot attack while defending**.
+- Lowering the shield delays attacks by `guardDownTicks` (4 ticks), so flicking Shift between shots is not free.
+- HP **never recovers**. Standing still without defending in a deep corridor kills Arjuna in about 53 s (Easy), 50 s (Normal) or 41 s (Hard).
+
+## Difficulty (`DIFFICULTY` in config.ts)
+| Level | HP | Enemy damage × | Notes | Careful bot wins | Charge-in bot wins |
+|---|---|---|---|---|---|
+| learning (tutorial) | 2000 | 2.0 | 3 slow rings, few reserves, crossing very short | 100% | 100% |
+| easy (default) | 1800 | 1.7 | slower rings and refills, short crossing | 100% | ~50% |
+| normal | 1400 | 1.6 | | ~90% | 0% |
+| hard | 1200 | 1.65 | original refill/close-ranks speeds, no assists | ~55% | 0% |
+
 ## Outcomes
 - **Victory:** Duryodhana (core) defeated **and** Arjuna exits the formation.
 - **Formation broken:** remaining strength or average morale collapses, and the army routs.

@@ -46,7 +46,7 @@ const KEY_GROUPS: { title: string; keys: KeyDef[] }[] = [
     { key: 'x', cap: 'X', label: 'Shoot back', hold: true, tip: 'Shoot the warrior on the ring BEHIND you who is hurting you most' },
     { key: 'q', cap: 'Q', label: 'Volley' },
     { key: 'e', cap: 'E', label: 'Charge' },
-    { key: 'shift', cap: 'Shift', label: 'Defend', hold: true, tip: 'Block: much less damage from every direction, stamina recovers' },
+    { key: 'shift', cap: 'Shift', label: 'Defend', hold: true, tip: 'Block: about a third of the damage from every direction, stamina recovers faster. You cannot attack while defending.' },
   ] },
   { title: 'Astras (1 use each)', keys: [
     { key: '1', cap: '1', label: 'Agneya', tip: 'Fire sweeps a wide arc of one ring: heavy damage and a morale shock' },
@@ -78,6 +78,9 @@ export class Game {
   private lastDefend = false;
   private selected: number | null = null;
   private effects: Effect[] = [];
+  /** Floating damage numbers over Arjuna. */
+  private floaters: { text: string; age: number; dx: number }[] = [];
+  private dmgAccum = 0;
   private paused = false;
   private slow = false;
   private acc = 0;
@@ -288,16 +291,22 @@ export class Game {
     const p = w.player;
     if (w.outcome) return 'The battle is over. Press <kbd>R</kbd> to fight again.';
     if (this.paused) return 'Time is paused: look, plan, queue actions. Press <kbd>F</kbd> to resume.';
-    const lowHp =
-      (p.hp < w.config.arjunaHp * 0.3 ? '<b class="bad">Low HP!</b> Hold <kbd>Shift</kbd> to defend. ' : '') +
-      (this.hitFromBehind() && !p.crossing
-        ? '<b style="color:#ff9a30">Hit from behind!</b> Hold <kbd>X</kbd> to shoot back, or <kbd>Shift</kbd> to defend. '
-        : '');
+    // One danger tip at a time (low HP matters most).
+    let lowHp = '';
+    if (p.hp < w.config.arjunaHp * 0.35) {
+      const astra = p.astras.sammohana > 0 ? ' Use an astra: <kbd>3</kbd> Sammohana stuns everyone near you.' : p.astras.agneya > 0 ? ' Use an astra: <kbd>1</kbd> Agneya burns the ring ahead.' : '';
+      lowHp = `<b class="bad">Low HP! Health never recovers.</b> Finish quickly; defend (<kbd>Shift</kbd>) only while crossing or waiting.${astra}<br>`;
+    } else if (this.hitFromBehind() && !p.crossing) {
+      lowHp = '<b style="color:#ff9a30">Hit from behind!</b> Hold <kbd>X</kbd> to shoot back. <br>';
+    }
     const R = ringCount(w);
     const c = playerCorridor(w);
+    if (p.defending && (this.keys.has(' ') || this.keys.has('x'))) {
+      return '<b class="bad">You cannot shoot while defending.</b> Release <kbd>Shift</kbd> to attack (your shield goes down).';
+    }
     if (p.crossing) {
       const key = p.crossing.inward ? 'W' : 'S';
-      return `Driving through ring ${p.crossing.ring + 1}... keep holding <kbd>${key}</kbd>. You can't turn now; if the gap closes you'll be thrown back.`;
+      return `Driving through ring ${p.crossing.ring + 1}... keep holding <kbd>${key}</kbd>. <b>Tip:</b> hold <kbd>Shift</kbd> as well to take less damage while you cross (you can't turn or shoot now anyway).`;
     }
     if (!p.entered) {
       const ring = w.rings[0]!;
@@ -319,7 +328,7 @@ export class Game {
       case 'closed':
         return lowHp + goal + `Ring ${b.ring + 1} is <b class="bad">closed</b> here. Hold <kbd>Space</kbd> to shoot the <b class="bad">${n} red target${n === 1 ? '' : 's'}</b> (in order), or <kbd>Q</kbd> to volley.`;
       case 'trap':
-        return lowHp + goal + '<b style="color:#ff9a30">Orange gap:</b> reinforcements arrive before you could get through. Wait a moment, or move <kbd>A</kbd>/<kbd>D</kbd> to another spot.';
+        return lowHp + goal + '<b style="color:#ff9a30">Orange gap:</b> reinforcements arrive before you could get through. Hold <kbd>Shift</kbd> to defend while you wait, or move <kbd>A</kbd>/<kbd>D</kbd> to another spot.';
       case 'guarded':
         return lowHp + goal + `Gap open, but <b class="bad">${n} neighbour${n === 1 ? '' : 's'}</b> can close it while you cross. Keep shooting (<kbd>Space</kbd>/<kbd>Q</kbd>), or risk it with <kbd>${b.key}</kbd>.`;
       case 'open':
@@ -347,7 +356,7 @@ export class Game {
     const key = `${this.tutStep}|${thrown}`;
     if (key === this.tutRendered) {
       const live = document.getElementById('tutLive');
-      if (live) live.innerHTML = this.computeHint(b);
+      if (live) live.innerHTML = step?.manual ? '' : this.computeHint(b);
       return;
     }
     this.tutRendered = key;
@@ -360,7 +369,7 @@ export class Game {
     }
     card.innerHTML = `<div class="tstep">Tutorial · step ${this.tutStep + 1} of ${TUTORIAL_STEPS.length}</div>
       <h3>${step.title}</h3><p>${step.text}</p>
-      <div id="tutLive">${this.computeHint(b)}</div>
+      <div id="tutLive">${step.manual ? '' : this.computeHint(b)}</div>
       ${thrown ? '<p class="warn">Thrown back! The gap closed while you crossed. Shoot the red targets again to widen the breach, then drive through again.</p>' : ''}
       <div class="tbtns">${step.manual ? '<button id="tutNext">Next ▶</button>' : '<span class="muted">Do it to continue…</span>'}
       <button id="tutSkip" class="ghost">Skip tutorial</button></div>`;
@@ -482,6 +491,34 @@ export class Game {
     return rear > 2 && rear >= total * 0.3;
   }
 
+  /** Damage taken is summed and shown as floating red numbers rising from Arjuna (every half second). */
+  private drawFloaters(dt: number): void {
+    if (!this.paused && this.world.tick % 5 === 0 && this.dmgAccum >= 1) {
+      this.floaters.push({ text: '-' + Math.round(this.dmgAccum), age: 0, dx: (this.floaters.length % 3) * 14 - 14 });
+      this.dmgAccum = 0;
+    }
+    const ctx = this.ctx;
+    const p = this.world.player;
+    // Arjuna is always drawn straight below the centre.
+    const sx = this.view.cx;
+    const sy = this.view.cy + p.r * this.view.scale;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 15px system-ui';
+    for (const f of this.floaters) {
+      if (!this.paused) f.age += dt;
+      const k = f.age / 1200;
+      ctx.globalAlpha = Math.max(0, 1 - k);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#000';
+      ctx.strokeText(f.text, sx + 26 + f.dx, sy - 20 - k * 40);
+      ctx.fillStyle = '#ff6040';
+      ctx.fillText(f.text, sx + 26 + f.dx, sy - 20 - k * 40);
+    }
+    ctx.restore();
+    this.floaters = this.floaters.filter((f) => f.age < 1200);
+  }
+
   /** Assists (target markers, smart auto-aim) are on in the tutorial and on Easy/Normal; off on Hard. */
   private assistOn(): boolean {
     return this.mode === 'tutorial' || ($<HTMLSelectElement>('difficulty')).value !== 'hard';
@@ -507,6 +544,7 @@ export class Game {
     if (ev.type === 'playerHit' || ev.type === 'playerAttack') {
       this.effects.push({ ev, ttl: 6 });
       if (ev.type === 'playerHit' && (ev.amount ?? 0) >= 6) this.fx('hurt');
+      if (ev.type === 'playerHit') this.dmgAccum += ev.amount ?? 0;
       if (ev.type === 'playerHit' && ev.from !== undefined && ev.from >= 0) {
         const prev = this.hitsBy.get(ev.from);
         const recent = prev && ev.tick - prev.tick < 30 ? prev.dmg : 0;
@@ -562,6 +600,7 @@ export class Game {
     this.resize();
     const b = this.assistOn() && !this.world.outcome ? breachInfo(this.world) : null;
     draw(this.ctx, this.world, this.view, this.selected, this.effects, b ? b.targets : []);
+    this.drawFloaters(dt);
     if ((this.panelTimer -= dt) <= 0) {
       this.updatePanels();
       this.panelTimer = 150;
@@ -597,10 +636,10 @@ export class Game {
     $('hint').innerHTML = this.computeHint(breach);
     $('status').innerHTML = `
       <div class="kv"><b>${where}</b><span class="muted">${fmtTime(w.tick)}</span></div>
-      ${bar('HP', p.hp, w.config.arjunaHp, '#d04030')}
-      ${bar('Stamina', p.stamina, ARJUNA.stamina, '#d0b030')}
-      ${bar('Chariot', p.chariot, ARJUNA.chariot, '#a07040')}
-      <div class="kv"><span>Arrows ${p.arrows}</span><span>Kills ${p.kills}</span><span>Deepest ${p.deepest}/${R}</span></div>
+      ${bar('HP (health)', p.hp, w.config.arjunaHp, '#d04030', TERMS.hp)}
+      ${bar('Stamina', p.stamina, ARJUNA.stamina, '#d0b030', TERMS.stamina)}
+      ${bar('Chariot', p.chariot, ARJUNA.chariot, '#a07040', TERMS.chariot)}
+      <div class="kv"><span title="${TERMS.arrows}">Arrows ${p.arrows}</span><span title="Warriors you have killed">Kills ${p.kills}</span><span title="How many rings you have broken through">Rings broken ${p.deepest}/${R}</span></div>
       <div class="kv"><span>Astras: Agneya ${p.astras.agneya} · Vayavya ${p.astras.vayavya} · Sammohana ${p.astras.sammohana}</span></div>
       <div class="kv"><span>Gap inward: ${c < R ? (gapIn ? '<span class="ok">OPEN</span>' : '<span class="bad">closed</span>') : '-'}</span>
       <span>Gap outward: ${c > 0 ? (gapOut ? '<span class="ok">OPEN</span>' : '<span class="bad">closed</span>') : '-'}</span></div>
@@ -614,8 +653,8 @@ export class Game {
       const block = shotBlocker(w, sel);
       $('inspector').innerHTML = `
         <div class="kv"><b>${cmd ? cmd.name : cap(sel.kind)}</b><span>Ring ${w.rings[sel.ring]!.isCore ? 'core' : sel.ring + 1}</span></div>
-        ${bar('HP', sel.hp, sel.maxHp, '#d04030')}
-        ${bar('Morale', sel.morale, 100, '#60a0d0')}
+        ${bar('HP (health)', sel.hp, sel.maxHp, '#d04030', 'This warrior\x27s health. At 0 he dies and leaves a gap in his ring.')}
+        ${bar('Morale', sel.morale, 100, '#60a0d0', TERMS.morale)}
         <div class="kv"><span>Attack ${effectiveAtk(w, sel).toFixed(1)} · Range ${sel.range}</span><span>${sel.stunned > 0 ? 'stunned' : sel.state}</span></div>
         <div>${block ? `<span class="bad">Can't hit: ${block}</span>` : '<span class="ok">In your line of fire</span>'}</div>
         ${cmd ? `<div>Mode: <b>${cmd.mode}</b> · Charioteer ${partTxt(cmd.parts.charioteer, COMMANDER_PARTS.charioteer.hp)} · Bow ${cmd.bowDisabledTicks > 0 ? '<span class="bad">cut</span>' : partTxt(cmd.parts.bow, COMMANDER_PARTS.bow.hp)} · Wheel ${partTxt(cmd.parts.wheel, COMMANDER_PARTS.wheel.hp)}</div>
@@ -639,7 +678,7 @@ export class Game {
         return `<tr class="${here}"><td>${r.index + 1}</td><td>${alive}/${r.slotCount}</td><td>${r.reserves}</td><td>${cmd ? cmd.name : '-'}</td><td class="muted">${tags}</td></tr>`;
       })
       .join('');
-    $('ringInfo').innerHTML = `<table><tr class="muted"><th>Ring</th><th>Held</th><th>Rsv</th><th>Commander</th><th>State</th></tr>${rows}</table>`;
+    $('ringInfo').innerHTML = `<table><tr class="muted"><th title="Ring number, 1 = outermost">Ring</th><th title="Warriors standing in the ring / places in the ring">Held</th><th title="${TERMS.reserves}">Rsv</th><th title="${TERMS.maharathi}">Commander</th><th title="${TERMS.states}">State</th></tr>${rows}</table>`;
   }
 
   private saveReplay(): void {
@@ -652,6 +691,18 @@ export class Game {
   }
 }
 
+/** Plain-language explanations of game terms (tooltips, glossary). */
+export const TERMS = {
+  hp: 'HP = Hit Points = health. Every arrow or blow that hits you lowers it. It does not recover. At 0, Arjuna falls and the battle is lost.',
+  stamina: 'Stamina = energy. Every shot, volley and charge uses some. It recovers slowly, and faster while defending. With too little you cannot attack.',
+  chariot: 'Your chariot\x27s condition. It is damaged by hits and charges. Below 30 your chariot moves at half speed and cannot charge.',
+  arrows: 'Arrows left in your quiver. A shot uses 1, a volley 8, a disabling shot 3.',
+  morale: 'Morale = courage (0-100). It drops when nearby comrades die and rises near a commander. Below 30 a warrior fights at half strength and will not close gaps; below 12 he may flee, leaving a gap.',
+  reserves: 'Reserves = fresh warriors waiting behind this ring. They step in to refill empty places. When a ring runs out of reserves, its gaps stay open.',
+  maharathi: 'Maharathi = a great chariot-warrior commanding a ring. Each reacts to how you fight and has a weakness.',
+  states: 'sealed: you passed it, so it closes faster. tight: a commander ordered faster refills. focus-fire: archers hit harder. frozen: stopped turning (Vayavyastra). starved: no more refills. gate open: the way in.',
+};
+
 const FLAWS: Record<string, string> = {
   jayadratha: 'Holds the gate; never leaves it.',
   shalya: 'Whips his ring to carry gaps away, but his horses tire and the ring stalls.',
@@ -662,9 +713,9 @@ const FLAWS: Record<string, string> = {
   duryodhana: 'The king. Panics on heavy losses and pulls reserves inward.',
 };
 
-function bar(label: string, v: number, max: number, color: string): string {
+function bar(label: string, v: number, max: number, color: string, tip = ''): string {
   const pct = Math.max(0, Math.min(100, (v / max) * 100));
-  return `<div class="kv"><span>${label}</span><span class="muted">${Math.max(0, Math.round(v))}/${max}</span></div><div class="bar"><i style="width:${pct}%;background:${color}"></i></div>`;
+  return `<div class="kv" title="${tip}"><span>${label}${tip ? ' <i class="q">?</i>' : ''}</span><span class="muted">${Math.max(0, Math.round(v))}/${max}</span></div><div class="bar"><i style="width:${pct}%;background:${color}"></i></div>`;
 }
 function partTxt(v: number, max: number) {
   return v <= 0 ? '<span class="bad">disabled</span>' : `${Math.round((v / max) * 100)}%`;

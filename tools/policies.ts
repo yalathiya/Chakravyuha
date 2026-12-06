@@ -91,7 +91,9 @@ function breach(w: WorldState, angle: number, extra: Action[] = []): Action[] {
 function carefulBreach(w: WorldState, mem: PolicyMemory): Action[] {
   const p = w.player;
   const ri = nextRing(w);
-  if (ri === null || p.crossing) return breach(w, p.theta);
+  // While driving through a gap there is nothing to shoot: keep the shield up.
+  if (p.crossing) return [{ type: 'defend', on: true }, ...breach(w, p.theta)];
+  if (ri === null) return [{ type: 'defend', on: false }, ...breach(w, p.theta)];
   if (mem.data.resting === 1 && p.stamina > 70) mem.data.resting = 0;
   if (p.stamina < 12) mem.data.resting = 1;
   const ring = w.rings[ri]!;
@@ -106,6 +108,8 @@ function carefulBreach(w: WorldState, mem: PolicyMemory): Action[] {
   // Read the formation: is reinforcement about to fill this gap before the crossing completes?
   const refillSoon = !ring.starved && ring.reserves > 0 && ring.refill[k]! >= 0 && ring.refill[k]! <= crossTicks(w.config);
   if (blockers.length === 0 && isPassable(w, ri, p.theta) && !refillSoon) return actions.concat([moveTo(w, p.theta, dir(w))]);
+  // Nothing to shoot yet (waiting for a refill to arrive): defend instead of standing exposed.
+  if (blockers.length === 0) actions[0] = { type: 'defend', on: true };
   // Close up to the ring edge first (the move is blocked at the edge anyway), then wait and shoot.
   const edgeR = ring.radius + (dir(w) === 1 ? ARJUNA.edgeMargin : -ARJUNA.edgeMargin);
   actions.push(moveTo(w, p.theta, Math.abs(p.r - edgeR) > 2 ? dir(w) : 0));

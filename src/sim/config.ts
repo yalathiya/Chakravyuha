@@ -86,16 +86,16 @@ export type Difficulty = 'learning' | 'easy' | 'normal' | 'hard';
  */
 export const DIFFICULTY: Record<Difficulty, Partial<ChakraConfig>> = {
   learning: {
-    rings: 3, arjunaHp: 2500, enemyAtkMult: 0.35, crossDepth: 4, refillDelay: 90, shiftInterval: 14,
+    rings: 3, arjunaHp: 2000, enemyAtkMult: 2.0, crossDepth: 4, refillDelay: 90, shiftInterval: 14,
     rotSpeedOuter: 0.2, rotSpeedInner: 0.3, reserveFracOuter: 0.3, reserveFracInner: 0.2,
     startAngleOffset: 0.35, innerRadius: 150,
   },
   easy: {
-    arjunaHp: 1800, enemyAtkMult: 0.55, crossDepth: 6, refillDelay: 70, shiftInterval: 10,
+    arjunaHp: 1800, enemyAtkMult: 1.7, crossDepth: 6, refillDelay: 70, shiftInterval: 10,
     rotSpeedOuter: 0.28, rotSpeedInner: 0.5, reserveFracOuter: 0.45, reserveFracInner: 0.25,
   },
-  normal: { arjunaHp: 1400, enemyAtkMult: 0.8, crossDepth: 9, refillDelay: 55, shiftInterval: 8 },
-  hard: {},
+  normal: { arjunaHp: 1400, enemyAtkMult: 1.6, crossDepth: 9, refillDelay: 55, shiftInterval: 8 },
+  hard: { enemyAtkMult: 1.65 },
 };
 
 /** Ticks a ring crossing takes. A gap that refills sooner than this is a trap. */
@@ -146,6 +146,7 @@ export const ARJUNA = {
   chariot: 100,
   armor: 0.6, // damage multiplier
   defendMult: 0.35,
+  guardDownTicks: 4, // after releasing defend, attacks wait this long
   staminaRegen: 0.3,
   staminaRegenDefend: 0.7,
   angularSpeed: 2.0, // linear units/tick along a corridor

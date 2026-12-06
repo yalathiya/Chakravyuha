@@ -141,11 +141,13 @@ while (Date.now() < deadline) {
   // Generic: do what the hint says
   let keys = [];
   const holdKey = live.match(/[Hh]old (W|S|A|D)\b/) || live.match(/keep holding (W|S)\b/);
-  if (/Driving through/.test(live)) keys = [live.match(/holding (W|S)/)[1].toLowerCase()];
+  if (/Driving through/.test(live)) keys = [live.match(/holding (W|S)/)[1].toLowerCase(), 'Shift'];
   else if (/closed|neighbour|red target|Hold Space|strike/.test(live)) keys = [' '];
-  else if (/Orange/.test(live)) keys = [];
+  else if (/Orange/.test(live)) keys = ['Shift'];
   else if (holdKey) keys = [holdKey[1].toLowerCase()];
-  if (/Low HP/.test(live)) keys = ['Shift'];
+  const astraKey = live.match(/Use an astra: (\d)/);
+  if (astraKey) await page.keyboard.press(astraKey[1]);
+  if (/Hit from behind/.test(live) && keys[0] === ' ' && Math.random() < 0.3) keys = ['x'];
   await hold(keys);
   await new Promise((r) => setTimeout(r, 100));
 }

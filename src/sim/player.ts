@@ -29,12 +29,24 @@ export function shotBlocker(world: WorldState, u: Unit | undefined): string | nu
 export function applyActions(world: WorldState, actions: Action[], events: SimEvent[]): void {
   const p = world.player;
   for (const a of actions) {
+    // Shield up means bow down: Arjuna cannot attack while defending.
+    if (p.defending && (a.type === 'shoot' || a.type === 'volley' || a.type === 'charge' || a.type === 'disable')) {
+      if (a.type !== 'shoot') invalid(world, events, 'Cannot attack while defending: release Shift first');
+      continue;
+    }
     switch (a.type) {
       case 'move':
         p.intentRadial = a.radial;
         p.intentAngular = a.angular;
         break;
       case 'defend':
+        if (p.defending && !a.on) {
+          // Lowering the shield and raising the bow takes a moment.
+          p.cd.shoot = Math.max(p.cd.shoot, ARJUNA.guardDownTicks);
+          p.cd.volley = Math.max(p.cd.volley, ARJUNA.guardDownTicks);
+          p.cd.charge = Math.max(p.cd.charge, ARJUNA.guardDownTicks);
+          p.cd.disable = Math.max(p.cd.disable, ARJUNA.guardDownTicks);
+        }
         p.defending = a.on;
         break;
       case 'shoot': {

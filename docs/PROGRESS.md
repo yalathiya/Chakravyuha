@@ -49,5 +49,7 @@ so real difficulty is probably "hard". Confirm by playtest before tuning further
 
 - 2026-12-06 #3: "how do I defend or hit back at the outer ring when inside?" + "mention arrow keys" → X Shoot back, rear-hit hint, tutorial text, arrow keys on the key bar and in help. Verified in the browser (X killed 5 on the rear ring in 3 s).
 
+- 2026-12-06 #4: "explain HP and all terms" + "Arjuna doesn't die after many attacks, unrealistic" → tutorial 'Your status' step, hover tooltips (?) on all status/formation labels, Glossary panel; enemy damage raised ~3x (standing still on Easy: 8 min → under a minute), cannot shoot while defending + shield-lowering delay, floating damage numbers, smarter danger hints (defend while crossing/waiting, astras at low HP; defending doesn't heal). Playtests: tutorial won; Easy battle won in 2:33 with HP down to ~15%.
+
 ## Open questions for the user
 - After playtesting: is it too hard, too easy, or too slow? Is the formation's behaviour readable?

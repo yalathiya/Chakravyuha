@@ -42,6 +42,18 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     done: (c) => c.flags.next,
   },
   {
+    title: 'Your status',
+    manual: true,
+    text: `Look at the <b>panel on the right</b>. It shows Arjuna's condition:<br>
+      • <b>HP (health)</b>: every hit lowers it and it <b>never recovers</b>. At 0, Arjuna falls and you lose.
+        Standing in a crossfire, you can fall in under a minute, so keep moving, and defend when you must.<br>
+      • <b>Stamina</b>: energy. Each shot uses a little, and it recovers over time (faster while defending).<br>
+      • <b>Chariot</b>: damaged by hits. Below 30 you move at half speed and cannot charge.<br>
+      • <b>Arrows</b>: your ammunition. <b>Astras</b>: divine weapons, one use each.<br>
+      Hover over any label (or the <i class="q">?</i>) to see what it means. A full <b>Glossary</b> is in the right panel.`,
+    done: (c) => c.flags.next,
+  },
+  {
     title: 'Move along the outside',
     text: `Hold <kbd>A</kbd>/<kbd>←</kbd> (left) or <kbd>D</kbd>/<kbd>→</kbd> (right) to move around the wheel.<br>
       Line yourself up with the <b class="ok">green gate</b> (the small green circles). The gold box below tells you which way.`,
@@ -89,7 +101,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     title: 'Defend',
     text: `Well done, ring 2 is broken. Now you stand between two rings, and <b>both can shoot you</b>:
       the ring ahead <i>and</i> the ring behind you (the one you just broke).<br>
-      • Hold <kbd>Shift</kbd> to <b>defend</b>: far less damage from every direction, and stamina recovers.<br>
+      • Hold <kbd>Shift</kbd> to <b>defend</b>: about a third of the damage from every direction, and stamina recovers.
+        But you <b>cannot shoot while defending</b>, so choose your moment.<br>
       • Hold <kbd>X</kbd> to <b>shoot back</b> at whoever behind you is hurting you most. <kbd>Q</kbd> volley hits both sides.<br>
       Try it: hold <kbd>Shift</kbd> for about 2 seconds.`,
     done: (c) => c.flags.defendTicks >= 20,

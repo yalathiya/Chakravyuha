@@ -61,3 +61,14 @@ Newest at the bottom. Format: date: decision. **Why:** reason. (Source: user / C
   sides). **Why:** the user asked how to defend against or hit back at the outer ring while inside; Space auto-aim only targets
   the breach ahead. (Source: user question)
 - **2026-12-06**: Arrow keys are shown alongside WASD on the key bar, in the tutorial and in the help. (Source: user)
+- **2026-12-06**: **Every hit matters (realism).** Enemy damage raised (~2.5–5× depending on level); HP never recovers.
+  Standing still undefended deep inside now kills in ~40–55 s (it was 1–3 min; 8 min in the outer corridor on Easy).
+  **Why:** the user noticed Arjuna didn't die after many attacks, which is unrealistic. (Source: user)
+- **2026-12-06**: **Cannot attack while defending; lowering the shield costs 4 ticks.** **Why:** with stronger enemies, defending had to
+  become a real decision (attack and take full damage, or defend and stop attacking), not a free toggle. (Source: Claude, to keep
+  decisions meaningful after the user's realism feedback)
+- **2026-12-06**: Re-balanced levels with the batch bots (careful bot / charge-in bot win rates): Easy 100%/~50%, Normal ~90%/0%, Hard ~55%/0%.
+  Hints guide survival: defend while crossing or waiting, astras at low HP, "health never recovers". (Source: Claude)
+- **2026-12-06**: **All terms explained:** a tutorial "Your status" step (HP, stamina, chariot, arrows, astras); hover tooltips with a (?)
+  on all status, inspector and formation labels; a Glossary panel (ring, corridor, gap/breach, crossing, close ranks, reserves, sealed,
+  morale, maharathi, modes, astra, defend, seed). **Why:** the user asked that every term a player may not know be explained. (Source: user)
